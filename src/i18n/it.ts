@@ -1,3 +1,5 @@
+import { itW2 } from './it.w2';
+
 // Every text of the portal. Another language = another file with the same keys
 // (en.ts must have them all: the compiler checks it).
 export const it = {
@@ -262,6 +264,7 @@ export const it = {
   'err.CONTENT_FLAG_NOT_FOUND': 'La segnalazione non esiste più.',
   'err.CURSOR_INVALID': 'La pagina richiesta non è valida: torna alla prima.',
   'err.IMAGE_NOT_READY': 'La foto non è ancora pronta.',
+  ...itW2,
 } as const;
 
 export type Key = keyof typeof it;

@@ -9,7 +9,13 @@ import { FlagQueuePage } from './pages/FlagQueue';
 import { ImageQueuePage } from './pages/ImageQueue';
 import { ImageReviewPage } from './pages/ImageReview';
 import { LoginPage } from './pages/Login';
+import { AuditPage } from './pages/AuditPage';
+import { EventsPage } from './pages/EventsPage';
 import { ProductDetailPage } from './pages/ProductDetail';
+import { ProductEditPage } from './pages/ProductEdit';
+import { ReferencesPage } from './pages/ReferencesPage';
+import { StatsPage } from './pages/StatsPage';
+import { VatPage } from './pages/VatPage';
 import { ProductQueuePage } from './pages/ProductQueue';
 import { EnvBanner } from './components/EnvBanner';
 
@@ -47,6 +53,12 @@ export function App() {
         <Route index element={<DashboardPage />} />
         <Route path="products" element={<ProductQueuePage />} />
         <Route path="products/:id" element={<ProductDetailPage />} />
+        <Route path="products/:id/edit" element={<ProductEditPage />} />
+        <Route path="vat" element={<VatPage />} />
+        <Route path="stats" element={<StatsPage />} />
+        <Route path="events" element={<EventsPage />} />
+        <Route path="references" element={<ReferencesPage />} />
+        <Route path="audit" element={<AuditPage />} />
         <Route path="images" element={<ImageQueuePage />} />
         <Route path="images/:id" element={<ImageReviewPage />} />
         <Route path="flags" element={<FlagQueuePage />} />

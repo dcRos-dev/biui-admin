@@ -18,6 +18,11 @@ export function Layout() {
           <NavLink to="/products">{t('nav.products')}</NavLink>
           <NavLink to="/images">{t('nav.images')}</NavLink>
           <NavLink to="/flags">{t('nav.flags')}</NavLink>
+          <NavLink to="/vat">{t('nav.vat')}</NavLink>
+          <NavLink to="/stats">{t('nav.stats')}</NavLink>
+          <NavLink to="/events">{t('nav.events')}</NavLink>
+          <NavLink to="/references">{t('nav.references')}</NavLink>
+          <NavLink to="/audit">{t('nav.audit')}</NavLink>
         </nav>
         <div className="who">
           <span>{admin?.displayName || admin?.email}</span>

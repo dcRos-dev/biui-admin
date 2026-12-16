@@ -6,6 +6,7 @@ import type { Product } from '../api/types';
 import { useClaim } from '../claims/useClaim';
 import { ClaimBar } from '../components/ClaimBar';
 import { DecisionNotice } from '../components/DecisionNotice';
+import { PhotoUpload, RestoreButton } from '../components/ProductTools';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { hasKey, useI18n, type Key } from '../i18n';
 import { changedFieldNames, formatValue, humanize } from '../lib/format';
@@ -77,6 +78,9 @@ export function ProductDetailPage() {
         >
           {data.verified ? t('product.alreadyVerified') : t('product.verify')}
         </button>
+        <Link className="button" to={`/products/${productId}/edit`}>
+          {t('product.edit')}
+        </Link>
         <button type="button" onClick={() => next.take('PRODUCT_REVIEW')} disabled={next.pending}>
           {t('action.takeNext')}
         </button>
@@ -91,6 +95,7 @@ export function ProductDetailPage() {
         </section>
         <section>
           <Photos product={data} />
+          <PhotoUpload product={data} disabled={blocked} />
           <Reports productId={productId} />
           <Flags productId={productId} blocked={blocked} onChanged={refresh} />
           <Revisions productId={productId} />
@@ -306,6 +311,9 @@ function Revisions({ productId }: { productId: string }) {
               <strong>#{revision.number}</strong> {revision.actor.label}{' '}
               <span className="muted">{date(revision.createdAt)}</span>
               <div className="muted">{changedFieldNames(revision.changes).join(', ') || '-'}</div>
+              {revision.kind !== 'RESTORE' && (
+                <RestoreButton productId={productId} revisionId={revision.id} />
+              )}
             </li>
           ))}
         </ul>

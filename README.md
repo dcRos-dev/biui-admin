@@ -31,6 +31,22 @@ parallelo". Backend side: `docs/admin-portal.md` in the backend repository.
 Not here (W2, needs the architect's confirmation): full product edit with
 `If-Match`, history restore, direct photo upload, VAT numbers, statistics, posters.
 
+## What W2 adds
+
+- Full product edit for the four types (wine, beer, spirit, fermented): every
+  field, grapes with shares, vessels, sparkling details, allergens in their three
+  states, aromas. Only the changed fields are sent, with `If-Match`; on a
+  `PRODUCT_CONFLICT` the page shows mine / saved versions field by field and lets
+  the ADMIN choose.
+- Restore of a revision (with the "changed since" confirmation) from the history.
+- Direct photo upload (packshot or logo, silhouette, background removal).
+- VAT numbers of the venues (VIES result, re-check, manual approval, report).
+- Platform statistics and photo processing counts.
+- Event posters: find a venue, remove an event with a reason.
+- Reference lists: vessel types (create, edit, turn off), beer styles and vintage
+  blends to verify, spirit categories and grapes (read only).
+- Audit log of the ADMIN actions with filters.
+
 ## Run it
 
 ```bash

@@ -117,7 +117,9 @@ async function once<T>(
     ...(path.startsWith(AUTH_PREFIX) ? CLIENT_HEADERS : {}),
     ...options.headers,
   };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  // A form carries its own boundary: the browser writes the content type.
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (options.auth !== false && token) headers.Authorization = `Bearer ${token}`;
 
@@ -126,7 +128,12 @@ async function once<T>(
     response = await fetch(urlFor(path, options.query), {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body:
+        options.body === undefined
+          ? undefined
+          : isForm
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
       // Credentials go to the API address and nowhere else.
       credentials: 'include',
       signal: options.signal,
@@ -211,6 +218,9 @@ export const api = {
   },
   async patch<T>(path: string, body: unknown, headers?: Record<string, string>) {
     return (await send<T>(path, { method: 'PATCH', body, headers })).data;
+  },
+  async put<T>(path: string, body: unknown, options: RequestOptions = {}) {
+    return (await send<T>(path, { ...options, method: 'PUT', body })).data;
   },
   async del<T>(path: string, query?: RequestOptions['query'], options: RequestOptions = {}) {
     return (await send<T>(path, { ...options, method: 'DELETE', query })).data;
