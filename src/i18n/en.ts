@@ -1,3 +1,4 @@
+import { enW2 } from './en.w2';
 import type { Key } from './it';
 
 export const en: Record<Key, string> = {
@@ -262,4 +263,5 @@ export const en: Record<Key, string> = {
   'err.CONTENT_FLAG_NOT_FOUND': 'The flag no longer exists.',
   'err.CURSOR_INVALID': 'The requested page is not valid: go back to the first one.',
   'err.IMAGE_NOT_READY': 'The photo is not ready yet.',
+  ...enW2,
 };
