@@ -66,7 +66,16 @@ For a local backend the API must allow this origin with credentials:
 | `npm run build` / `build:staging` | production build (`staging` reads `.env.staging`) |
 | `npm run api:generate` | regenerates `src/api/schema.d.ts` from `openapi.json` |
 | `OPENAPI_URL=<url>/docs-json npm run api:generate:url` | the same, from a running backend |
-| `VPS_HOST=… VPS_USER=deploy npm run publish:staging` | checks, build, copy to the VPS, one command |
+| `VPS_HOST=… VPS_USER=deploy npm run publish:staging` | by hand, from bash: checks, build, copy to the VPS |
+
+## Publish
+
+Every push to `develop` publishes the portal on https://admin-staging.dcros.tech
+(`.github/workflows/deploy-staging.yml`); it can also be started by hand from
+the Actions tab. It needs three repository secrets, the same values as the
+backend: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`. The folder
+`/var/www/biui-admin-staging` must exist on the VPS, owned by that user.
+Production is not published from here.
 
 ## Security, in short
 
