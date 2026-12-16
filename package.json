@@ -1,0 +1,43 @@
+{
+  "name": "biui-admin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "BIUI ADMIN portal: verification of products and photos (staging).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:staging": "tsc -b && vite build --mode staging",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "api:generate": "openapi-typescript ./openapi.json -o src/api/schema.d.ts",
+    "api:generate:url": "openapi-typescript $OPENAPI_URL -o src/api/schema.d.ts",
+    "publish:staging": "bash scripts/publish-staging.sh"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.62.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "jsdom": "^25.0.1",
+    "openapi-typescript": "^7.5.0",
+    "typescript": "~5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vite": "^6.0.5",
+    "vitest": "^3.2.7"
+  }
+}
