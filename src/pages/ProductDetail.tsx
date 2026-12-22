@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { flagApi, productApi, queueApi } from '../api/endpoints';
-import type { Product } from '../api/types';
+import type { Product, ProductPhoto } from '../api/types';
 import { useClaim } from '../claims/useClaim';
 import { ClaimBar } from '../components/ClaimBar';
 import { DecisionNotice } from '../components/DecisionNotice';
@@ -169,7 +169,7 @@ function fieldLabel(name: (typeof MAIN_FIELDS)[number], t: (key: Key) => string)
 function Photos({ product }: { product: Product }) {
   const { t } = useI18n();
   const entries = Object.entries(product.images ?? {}).filter(
-    (entry): entry is [string, Record<string, string | null>] => entry[1] !== null,
+    (entry): entry is [string, ProductPhoto] => entry[1] !== null,
   );
   return (
     <>
@@ -178,7 +178,7 @@ function Photos({ product }: { product: Product }) {
         <Empty>{t('product.noPhoto')}</Empty>
       ) : (
         <div className="photos">
-          {entries.map(([role, urls]) => {
+          {entries.map(([role, { urls }]) => {
             const src = urls.md ?? urls.lg ?? urls.sm;
             return src ? (
               <figure key={role}>

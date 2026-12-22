@@ -41,14 +41,18 @@ export function HandledNotice({
   const { t, date } = useI18n();
   const { handled } = conflict;
   const outcomeKey = OUTCOMES[handled.outcome];
+  // Nobody decided on this photo: it was closed by what happened in its slot.
+  const superseded = handled.outcome === 'SUPERSEDED';
   return (
     <Notice kind="warning">
       <p>
-        {t('conflict.handled', {
-          name: handled.by ? adminName(handled.by) : t('conflict.someone'),
-          outcome: outcomeKey ? t(outcomeKey) : handled.outcome,
-          when: date(handled.at),
-        })}
+        {superseded
+          ? t('conflict.superseded', { when: date(handled.at) })
+          : t('conflict.handled', {
+              name: handled.by ? adminName(handled.by) : t('conflict.someone'),
+              outcome: outcomeKey ? t(outcomeKey) : handled.outcome,
+              when: date(handled.at),
+            })}
       </p>
       <div className="actions">
         {onNext && (

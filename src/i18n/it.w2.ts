@@ -103,8 +103,12 @@ export const itW2 = {
   'revision.restoreAnyway': 'Ripristina comunque',
 
   'upload.title': 'Carica una foto',
-  'upload.hint': 'Caricamento diretto: nessun controllo dei contenuti, la foto è approvata appena elaborata, anche su un prodotto già verificato.',
+  'upload.hint': 'Caricamento diretto: nessun controllo dei contenuti, la foto è approvata appena elaborata, anche su un prodotto già verificato. Le proposte dei locali in attesa per la stessa casella vengono chiuse.',
   'upload.role': 'Ruolo',
+  'upload.vintage': 'Annata (vuoto = tutte le annate)',
+  'upload.taken.all': 'C’è già una foto valida per tutte le annate: verrà sostituita.',
+  'upload.taken.vintage': 'C’è già una foto dell’annata {year}: verrà sostituita.',
+  'upload.taken.logo': 'C’è già un logo: verrà sostituito.',
   'upload.silhouette': 'Sagoma',
   'upload.removeBackground': 'Togli lo sfondo',
   'upload.file': 'File (JPEG, PNG o WebP)',

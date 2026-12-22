@@ -103,8 +103,12 @@ export const enW2: Record<KeyW2, string> = {
   'revision.restoreAnyway': 'Restore anyway',
 
   'upload.title': 'Upload a photo',
-  'upload.hint': 'Direct upload: no content check, the photo is approved as soon as it is processed, even on a verified product.',
+  'upload.hint': 'Direct upload: no content check, the photo is approved as soon as it is processed, even on a verified product. The proposals of the venues waiting for the same slot are closed.',
   'upload.role': 'Role',
+  'upload.vintage': 'Vintage (empty = all vintages)',
+  'upload.taken.all': 'There is already a photo valid for all vintages: it will be replaced.',
+  'upload.taken.vintage': 'There is already a photo of the vintage {year}: it will be replaced.',
+  'upload.taken.logo': 'There is already a logo: it will be replaced.',
   'upload.silhouette': 'Silhouette',
   'upload.removeBackground': 'Remove the background',
   'upload.file': 'File (JPEG, PNG or WebP)',

@@ -151,12 +151,13 @@ export const uploadApi = {
     productId: string,
     role: (typeof IMAGE_ROLES)[number],
     file: File,
-    options: { silhouette?: string; removeBackground: boolean },
+    options: { silhouette?: string; removeBackground: boolean; vintageYear?: number | null },
   ) => {
     const form = new FormData();
     form.append('file', file);
     if (options.silhouette) form.append('silhouette', options.silhouette);
     form.append('removeBackground', String(options.removeBackground));
+    if (options.vintageYear != null) form.append('vintageYear', String(options.vintageYear));
     return api.put<{ imageId?: string; id?: string; status?: string }>(
       `/admin/products/${productId}/images/${role}`,
       form,

@@ -86,11 +86,24 @@ export interface ReviewItem extends ClaimFields {
   hasPendingImage: boolean;
 }
 
+export interface ProductPhoto {
+  id: string;
+  urls: VariantUrls;
+  source: string;
+  vintageYear: number | null;
+}
+
 export interface Product extends ProductSummary {
   updatedAt: string;
   createdAt: string;
   imageUrl?: string | null;
-  images?: Record<string, Record<string, string | null> | null>;
+  /** One per role; the packshot is the generic one, valid for every vintage. */
+  images?: Record<string, ProductPhoto | null>;
+  /** Newest first; `source` tells its own photo from the generic one. */
+  vintages?: Array<{
+    year: number;
+    image: (Omit<ProductPhoto, 'source'> & { source: 'VINTAGE' | 'GENERIC' }) | null;
+  }>;
   region?: { name?: string } | null;
   allergens?: unknown;
   aromas?: unknown;
@@ -136,10 +149,24 @@ export interface ContentFlag extends ClaimFields {
 
 export type VariantUrls = Record<string, string | null>;
 
+export interface ProposingVenue extends VenueRef {
+  /** Vintages on its menu; null is a listing without a vintage. */
+  listedVintages: Array<number | null>;
+}
+
 export interface ProductImageItem extends ClaimFields {
   id: string;
   productId: string;
-  role: string;
+  role: 'PACKSHOT' | 'LOGO';
+  /** The slot: null is the photo valid for every vintage. */
+  vintageYear: number | null;
+  /** Proposed by a venue that cannot edit the product. */
+  proposal: boolean;
+  proposedByVenue: ProposingVenue | null;
+  /** Other photos waiting in the same slot. */
+  otherProposals: number;
+  venuesWithProduct: number;
+  reviewReasons: string[];
   processingStatus: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
   confirmed: boolean;
@@ -161,8 +188,27 @@ export interface ProductImageItem extends ClaimFields {
   rejectionReason: string | null;
 }
 
+/** Another photo waiting in the slot proposed. */
+export interface SlotProposal {
+  id: string;
+  previewUrls: VariantUrls | null;
+  createdInVenue: VenueRef | null;
+  confirmedAt: string | null;
+  reviewReasons: string[];
+}
+
+/** A photo the product shows today. */
+export interface SlotImage {
+  id: string;
+  role: 'PACKSHOT' | 'LOGO';
+  vintageYear: number | null;
+  reviewState: string;
+  urls: VariantUrls;
+}
+
 export interface ProductImageDetail extends ProductImageItem {
-  reviewReasons?: string[];
+  slotProposals: SlotProposal[];
+  productImages: SlotImage[];
   expectedStatus?: string;
   originalUrl: string | null;
   originalUrlExpiresAt: string | null;
