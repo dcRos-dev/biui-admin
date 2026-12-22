@@ -3,6 +3,10 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { claimApi, type ReviewFilters } from '../api/endpoints';
 import type { Claim, ClaimType } from '../api/types';
+import { nextProposal } from './nextProposal';
+
+/** `proposals`: only among the venues' proposals (photos). */
+export type NextFilters = ReviewFilters & { proposals?: boolean };
 
 export function routeFor(claim: Pick<Claim, 'entityType' | 'entityId' | 'productId'>): string {
   switch (claim.entityType) {
@@ -24,20 +28,23 @@ export function useTakeNext() {
   const queryClient = useQueryClient();
   const [empty, setEmpty] = useState<ClaimType | null>(null);
   const mutation = useMutation({
-    mutationFn: ({ type, filters }: { type: ClaimType; filters?: ReviewFilters }) =>
-      claimApi.next(type, filters),
-    onSuccess: ({ claim }, { type }) => {
+    mutationFn: ({ type, filters }: { type: ClaimType; filters?: NextFilters }) =>
+      type === 'PRODUCT_IMAGE' && filters?.proposals
+        ? nextProposal()
+        : claimApi.next(type, filters),
+    onSuccess: ({ claim }, { type, filters }) => {
       void queryClient.invalidateQueries({ queryKey: ['summary'] });
       if (!claim) {
         setEmpty(type);
         return;
       }
       setEmpty(null);
-      navigate(routeFor(claim));
+      // The filter stays on from one photo to the next.
+      navigate(routeFor(claim) + (filters?.proposals ? '?proposals=true' : ''));
     },
   });
   const take = useCallback(
-    (type: ClaimType, filters?: ReviewFilters) => {
+    (type: ClaimType, filters?: NextFilters) => {
       setEmpty(null);
       mutation.mutate({ type, filters });
     },

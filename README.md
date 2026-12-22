@@ -47,6 +47,25 @@ Not here (W2, needs the architect's confirmation): full product edit with
   blends to verify, spirit categories and grapes (read only).
 - Audit log of the ADMIN actions with filters.
 
+## Photos of the venues, photos per vintage
+
+Backend side: `docs/product-images.md`, "Photos proposed by the venues, photos
+per vintage". A photo belongs to a slot: product, role, vintage (none = valid
+for every vintage; a logo never has one).
+
+- Queue: filter "Proposals from the venues" (`?proposals=true`, it stays on
+  while going from one photo to the next), slot, venue, other proposals.
+- Review: who proposes and the vintages it lists, the proposals side by side,
+  the photos of the product today, and the scope: every vintage or only one.
+  Before approving the page says what is added or replaced and how many other
+  proposals are closed. The logic is in `src/lib/imageScope.ts`.
+- The backend closes the proposals of the slot **chosen**; `slotProposals`
+  covers the one proposed, so the others are counted from the queue of the
+  product (`productId`).
+- `POST /admin/queue/PRODUCT_IMAGE/next` takes no filter: with the filter on,
+  `src/lib/nextProposal.ts` claims the first free proposal of the queue.
+- Direct upload: optional vintage, with a warning when the slot has a photo.
+
 ## Run it
 
 ```bash

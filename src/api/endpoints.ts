@@ -53,6 +53,13 @@ export interface ReviewFilters {
   claim?: ClaimFilter;
 }
 
+export interface ImageFilters {
+  claim?: ClaimFilter;
+  productId?: string;
+  /** Only the venues' proposals, the products on more menus first. */
+  proposals?: boolean;
+}
+
 export const queueApi = {
   summary: () => api.get<SummaryCounts>('/admin/summary'),
   products: (filters: ReviewFilters, cursor: string | null, limit: number) =>
@@ -62,8 +69,24 @@ export const queueApi = {
       cursor,
       limit,
     }),
-  images: (claim: ClaimFilter | undefined, cursor: string | null, limit: number) =>
-    api.get<Page<ProductImageItem>>('/admin/product-images', { claim, cursor, limit }),
+  images: (filters: ImageFilters, cursor: string | null, limit: number) =>
+    api.get<Page<ProductImageItem>>('/admin/product-images', {
+      ...filters,
+      proposals: filters.proposals ? true : undefined,
+      cursor,
+      limit,
+    }),
+  /** Every photo of a product in the queue: all the pages, to count for real. */
+  imagesOfProduct: async (productId: string): Promise<ProductImageItem[]> => {
+    const items: ProductImageItem[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Page<ProductImageItem> = await queueApi.images({ productId }, cursor, 100);
+      items.push(...page.items);
+      cursor = page.nextCursor;
+    } while (cursor !== null);
+    return items;
+  },
   flags: (
     query: { claim?: ClaimFilter; productId?: string },
     cursor: string | null,
@@ -109,8 +132,12 @@ export const productApi = {
 
 export const imageApi = {
   detail: (id: string) => api.get<ProductImageDetail>(`/admin/product-images/${id}`),
-  approve: (id: string, force = false) =>
-    api.post<DecisionResult>(`/admin/product-images/${id}/approve`, force ? { force } : {}),
+  /** vintageYear: null = every vintage, a year = only that one, missing = as proposed. */
+  approve: (id: string, body: { vintageYear?: number | null }, force = false) =>
+    api.post<DecisionResult>(`/admin/product-images/${id}/approve`, {
+      ...body,
+      ...(force ? { force } : {}),
+    }),
   reject: (id: string, reason: string, force = false) =>
     api.post<DecisionResult>(`/admin/product-images/${id}/reject`, {
       reason,

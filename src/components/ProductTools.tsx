@@ -5,6 +5,7 @@ import { ApiError } from '../api/errors';
 import type { Product } from '../api/types';
 import { hasKey, useI18n } from '../i18n';
 import { humanize } from '../lib/format';
+import { parseVintage, slotTaken, VINTAGE_YEAR_MIN, vintageYearMax } from '../lib/imageScope';
 import { Notice } from './Notice';
 
 function defaultSilhouette(product: Product, role: string): string {
@@ -23,8 +24,15 @@ export function PhotoUpload({ product, disabled }: { product: Product; disabled?
   const [role, setRole] = useState<(typeof IMAGE_ROLES)[number]>('PACKSHOT');
   const [silhouette, setSilhouette] = useState<string | null>(null);
   const [removeBackground, setRemoveBackground] = useState(true);
+  const [vintage, setVintage] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [inputKey, setInputKey] = useState(0);
+
+  // A logo has no vintage; an empty field is the photo for every vintage.
+  const typed = role === 'PACKSHOT' ? vintage.trim() : '';
+  const vintageYear = typed ? parseVintage(typed) : null;
+  const vintageWrong = typed !== '' && vintageYear === null;
+  const taken = !vintageWrong && slotTaken(product, role, vintageYear);
 
   const upload = useMutation({
     mutationFn: () => {
@@ -32,10 +40,12 @@ export function PhotoUpload({ product, disabled }: { product: Product; disabled?
       return uploadApi.upload(product.id, role, file, {
         silhouette: silhouette ?? defaultSilhouette(product, role),
         removeBackground,
+        vintageYear,
       });
     },
     onSuccess: () => {
       setFile(null);
+      setVintage('');
       setInputKey((n) => n + 1);
       void queryClient.invalidateQueries({ queryKey: ['product', product.id] });
     },
@@ -52,7 +62,7 @@ export function PhotoUpload({ product, disabled }: { product: Product; disabled?
         className="form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (file) upload.mutate();
+          if (file && !vintageWrong) upload.mutate();
         }}
       >
         <label className="edit-row">
@@ -71,6 +81,24 @@ export function PhotoUpload({ product, disabled }: { product: Product; disabled?
             ))}
           </select>
         </label>
+        {role === 'PACKSHOT' && (
+          <label className="edit-row">
+            <span>{t('upload.vintage')}</span>
+            <input
+              type="number"
+              min={VINTAGE_YEAR_MIN}
+              max={vintageYearMax()}
+              step={1}
+              value={vintage}
+              placeholder={t('scope.all')}
+              aria-invalid={vintageWrong}
+              onChange={(e) => setVintage(e.target.value)}
+            />
+          </label>
+        )}
+        {vintageWrong && (
+          <p className="bad">{t('scope.invalid', { min: VINTAGE_YEAR_MIN, max: vintageYearMax() })}</p>
+        )}
         <label className="edit-row">
           <span>{t('upload.silhouette')}</span>
           <select
@@ -101,10 +129,19 @@ export function PhotoUpload({ product, disabled }: { product: Product; disabled?
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
         </label>
+        {taken && (
+          <Notice kind="warning">
+            {role === 'LOGO'
+              ? t('upload.taken.logo')
+              : vintageYear === null
+                ? t('upload.taken.all')
+                : t('upload.taken.vintage', { year: vintageYear })}
+          </Notice>
+        )}
         {upload.isError && <Notice kind="error">{error(upload.error)}</Notice>}
         {upload.isSuccess && <Notice kind="success">{t('upload.accepted')}</Notice>}
         <div className="actions">
-          <button type="submit" disabled={!file || upload.isPending || disabled}>
+          <button type="submit" disabled={!file || vintageWrong || upload.isPending || disabled}>
             {upload.isPending ? t('upload.sending') : t('upload.send')}
           </button>
         </div>

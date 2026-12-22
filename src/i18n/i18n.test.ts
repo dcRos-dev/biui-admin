@@ -27,7 +27,7 @@ describe('texts for the codes of the photo check', () => {
   it('every reason of the backend is translated', () => {
     const reasons = [
       'LOW_CONFIDENCE', 'GALLERY', 'HAND', 'PERSON', 'MULTIPLE_OBJECTS',
-      'PRODUCT_MISMATCH', 'WRONG_TYPE', 'BLURRY', 'CHECK_UNAVAILABLE',
+      'PRODUCT_MISMATCH', 'WRONG_TYPE', 'BLURRY', 'CHECK_UNAVAILABLE', 'PROPOSED_BY_VENUE',
     ];
     for (const reason of reasons) expect(hasKey(`reviewReason.${reason}`), reason).toBe(true);
     for (const source of ['USER_UPLOAD', 'ADMIN_UPLOAD', 'LEGACY']) {
@@ -43,7 +43,7 @@ describe('errorText', () => {
     'ADMIN_SESSION_INVALID', 'ADMIN_REQUEST_REJECTED', 'ADMIN_MFA_NOT_CONFIGURED',
     'ADMIN_ACCOUNT_RESTRICTED', 'ADMIN_REQUIRED', 'ALREADY_HANDLED', 'CLAIMED_BY_OTHER',
     'PRODUCT_CONFLICT', 'PRODUCT_NOT_FOUND', 'IMAGE_NOT_FOUND', 'CONTENT_FLAG_NOT_FOUND',
-    'CURSOR_INVALID', 'IMAGE_NOT_READY', 'RATE_LIMITED', 'VALIDATION_ERROR', 'UNKNOWN_ERROR',
+    'CURSOR_INVALID', 'IMAGE_NOT_READY', 'IMAGE_VINTAGE_NOT_ALLOWED', 'RATE_LIMITED', 'VALIDATION_ERROR', 'UNKNOWN_ERROR',
   ];
   it('every code of the backend has its own message in both languages', () => {
     for (const code of codes) {
