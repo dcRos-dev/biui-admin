@@ -1,17 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { imageApi, queueApi } from '../api/endpoints';
+import { imageApi } from '../api/endpoints';
 import type { ProductImageDetail } from '../api/types';
 import { useClaim } from '../claims/useClaim';
 import { ClaimBar } from '../components/ClaimBar';
 import { DecisionNotice } from '../components/DecisionNotice';
-import { EffectLines, ProductImages, ProposalCompare, ProposalHead, ScopePicker } from '../components/ImageScope';
+import { EffectLines, ProductImages, ProposalCompare, ProposalHead } from '../components/ImageProposal';
 import { Notice } from '../components/Notice';
 import { ErrorState, Loading } from '../components/States';
 import { hasKey, useI18n, type Key } from '../i18n';
 import { formatValue } from '../lib/format';
-import { approvalPlan, initialScope, type Scope } from '../lib/imageScope';
+import { approvalPlan } from '../lib/imageApproval';
 import { shortcutFor } from '../lib/shortcuts';
 import { useDecision } from '../lib/useDecision';
 import { useTakeNext } from '../lib/useTakeNext';
@@ -26,7 +26,7 @@ const ZOOMS = [1, 2, 3] as const;
 
 type Pending = { action: 'approve' } | { action: 'reject'; reason: string } | { action: 'remove' };
 
-/** Keyed by the photo: scope, reason and outcome never pass to the next one. */
+/** Keyed by the photo: reason and outcome never pass to the next one. */
 export function ImageReviewPage() {
   const { id } = useParams<{ id: string }>();
   return <ImageReview key={id} imageId={id ?? ''} />;
@@ -45,7 +45,6 @@ function ImageReview({ imageId }: { imageId: string }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(1);
   const [last, setLast] = useState<Pending | null>(null);
-  const [picked, setPicked] = useState<Scope | null>(null);
   const decision = useDecision();
   const next = useTakeNext();
 
@@ -59,32 +58,19 @@ function ImageReview({ imageId }: { imageId: string }) {
   });
   const image = detail.data;
   const productId = image?.productId;
-  // What waits in the other slots of the product: approving for another
-  // vintage closes the proposals of that one. A logo has a single slot.
-  const waiting = useQuery({
-    queryKey: ['image-waiting', productId],
-    queryFn: () => queueApi.imagesOfProduct(productId as string),
-    enabled: image?.role === 'PACKSHOT',
-  });
-
-  const scope = picked ?? (image ? initialScope(image) : null);
-  const plan = image && scope ? approvalPlan(image, scope, waiting.data ?? null) : null;
-  const counting = plan !== null && plan.closes === null && waiting.isPending;
+  const plan = image ? approvalPlan(image) : null;
 
   const blocked = claim.status === 'other' && !override;
   const busy = decision.pending;
   const done = decision.state.kind === 'done';
-  const canApprove = !blocked && !busy && plan !== null && !counting;
+
 
   const decide = async (what: Pending, force: boolean) => {
-    // Always the scope on screen, also when the decision is repeated.
-    const body = plan?.body;
-    if (what.action === 'approve' && !body) return;
     setLast(what);
     const ok = await decision.run(() => {
       switch (what.action) {
         case 'approve':
-          return imageApi.approve(imageId, body ?? {}, force);
+          return imageApi.approve(imageId, force);
         case 'reject':
           return imageApi.reject(imageId, what.reason, force);
         default:
@@ -94,7 +80,6 @@ function ImageReview({ imageId }: { imageId: string }) {
     // The other photos of the product may have changed too: read again when
     // opened, not now (every read of an original is logged).
     void queryClient.invalidateQueries({ queryKey: ['image'], refetchType: 'none' });
-    void queryClient.invalidateQueries({ queryKey: ['image-waiting', productId] });
     if (ok) {
       setRejecting(false);
       setConfirmRemove(false);
@@ -109,7 +94,7 @@ function ImageReview({ imageId }: { imageId: string }) {
   const handlers = useRef({ approve: () => {}, reject: () => {}, next: () => {}, escape: () => {} });
   handlers.current = {
     approve: () => {
-      if (canApprove) void decide({ action: 'approve' }, false);
+      if (!blocked && !busy) void decide({ action: 'approve' }, false);
     },
     reject: () => {
       if (!blocked && !busy) setRejecting(true);
@@ -133,17 +118,9 @@ function ImageReview({ imageId }: { imageId: string }) {
 
   if (detail.isPending) return <Loading />;
   if (detail.isError) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;
-  if (!image || !scope) return null;
-  const currentUrls = plan?.current?.image.urls ?? null;
+  if (!image || !plan) return null;
+  const currentUrls = plan.current?.urls ?? null;
   const currentUrl = currentUrls?.lg ?? currentUrls?.md ?? currentUrls?.sm ?? null;
-  const currentTitle =
-    plan === null || plan.slot.role === 'LOGO'
-      ? t('image.current')
-      : plan.current?.fallback
-        ? t('image.currentGeneric')
-        : plan.slot.vintageYear === null
-          ? t('image.currentAll')
-          : t('image.currentVintage', { year: plan.slot.vintageYear });
   // A replaced photo cannot be approved or rejected any more, not even on
   // purpose (the backend answers IMAGE_NOT_READY): only removed.
   const closed =
@@ -180,19 +157,16 @@ function ImageReview({ imageId }: { imageId: string }) {
       <div className="compare">
         <OriginalPane image={image} zoom={zoom} onReload={() => void detail.refetch()} />
         <Pane title={t('image.cutout')} url={cutout} zoom={zoom} checker />
-        <Pane title={currentTitle} url={currentUrl} zoom={zoom} empty={t('image.noCurrent')} />
+        <Pane title={t('image.current')} url={currentUrl} zoom={zoom} empty={t('image.noCurrent')} />
       </div>
 
       <ProposalCompare image={image} search={search} />
 
-      {image.role === 'PACKSHOT' && (
-        <ScopePicker scope={scope} valid={plan !== null} disabled={busy || done} onChange={setPicked} />
-      )}
-      {plan && !done && <EffectLines plan={plan} counting={counting} />}
+      {!done && <EffectLines plan={plan} />}
 
       <div className="actions sticky">
-        <button type="button" disabled={!canApprove} onClick={() => void decide({ action: 'approve' }, false)}>
-          {t(plan?.button ?? 'image.approve')} (A)
+        <button type="button" disabled={blocked || busy} onClick={() => void decide({ action: 'approve' }, false)}>
+          {t(plan.button)} (A)
         </button>
         <button type="button" disabled={blocked || busy} onClick={() => setRejecting(true)}>
           {t('image.reject')} (R)

@@ -10,7 +10,7 @@ import { Pager } from '../components/Pager';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { PAGE_SIZE } from '../config';
 import { useI18n, type Key } from '../i18n';
-import { counted, slotLabel } from '../lib/imageScope';
+import { counted } from '../lib/imageApproval';
 import { useTakeNext } from '../lib/useTakeNext';
 
 const CLAIMS: ClaimFilter[] = ['MINE', 'FREE', 'OTHERS'];
@@ -89,7 +89,6 @@ export function ImageQueuePage() {
               <tr>
                 <th>{t('col.preview')}</th>
                 <th>{t('col.product')}</th>
-                <th>{t('col.scope')}</th>
                 <th>{t('col.proposedBy')}</th>
                 <th>{t('col.venues')}</th>
                 <th>{t('col.status')}</th>
@@ -100,7 +99,6 @@ export function ImageQueuePage() {
             </thead>
             <tbody>
               {query.data.items.map((item) => {
-                const scope = slotLabel(item);
                 const others = counted('proposal.others.one', 'proposal.others.many', item.otherProposals);
                 const thumb = item.previewUrls?.sm ?? item.previewUrls?.md ?? null;
                 return (
@@ -117,8 +115,8 @@ export function ImageQueuePage() {
                         <strong>{item.product.name}</strong>
                       </Link>
                       <div className="muted">{item.product.producer}</div>
+                      {item.role === 'LOGO' && <span className="badge">{t('enum.LOGO')}</span>}
                     </td>
-                    <td>{t(scope.key, scope.params)}</td>
                     <td>
                       {item.proposedByVenue
                         ? (item.proposedByVenue.venueName ?? t('proposal.unknownVenue'))
