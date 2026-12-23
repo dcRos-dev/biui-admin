@@ -55,7 +55,6 @@ export interface ReviewFilters {
 
 export interface ImageFilters {
   claim?: ClaimFilter;
-  productId?: string;
   /** Only the venues' proposals, the products on more menus first. */
   proposals?: boolean;
 }
@@ -76,17 +75,6 @@ export const queueApi = {
       cursor,
       limit,
     }),
-  /** Every photo of a product in the queue: all the pages, to count for real. */
-  imagesOfProduct: async (productId: string): Promise<ProductImageItem[]> => {
-    const items: ProductImageItem[] = [];
-    let cursor: string | null = null;
-    do {
-      const page: Page<ProductImageItem> = await queueApi.images({ productId }, cursor, 100);
-      items.push(...page.items);
-      cursor = page.nextCursor;
-    } while (cursor !== null);
-    return items;
-  },
   flags: (
     query: { claim?: ClaimFilter; productId?: string },
     cursor: string | null,
@@ -132,12 +120,8 @@ export const productApi = {
 
 export const imageApi = {
   detail: (id: string) => api.get<ProductImageDetail>(`/admin/product-images/${id}`),
-  /** vintageYear: null = every vintage, a year = only that one, missing = as proposed. */
-  approve: (id: string, body: { vintageYear?: number | null }, force = false) =>
-    api.post<DecisionResult>(`/admin/product-images/${id}/approve`, {
-      ...body,
-      ...(force ? { force } : {}),
-    }),
+  approve: (id: string, force = false) =>
+    api.post<DecisionResult>(`/admin/product-images/${id}/approve`, force ? { force } : {}),
   reject: (id: string, reason: string, force = false) =>
     api.post<DecisionResult>(`/admin/product-images/${id}/reject`, {
       reason,

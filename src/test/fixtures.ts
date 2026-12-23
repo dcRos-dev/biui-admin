@@ -8,9 +8,8 @@ export function item(over: Partial<ProductImageItem> = {}): ProductImageItem {
     id,
     productId: 'prod-1',
     role: 'PACKSHOT',
-    vintageYear: null,
     proposal: true,
-    proposedByVenue: { id: 'v-a', venueName: 'Enoteca Aurora', listedVintages: [2019, null] },
+    proposedByVenue: { id: 'v-a', venueName: 'Enoteca Aurora' },
     otherProposals: 0,
     venuesWithProduct: 3,
     reviewReasons: ['PROPOSED_BY_VENUE'],
@@ -50,6 +49,6 @@ export function detail(over: Partial<ProductImageDetail> = {}): ProductImageDeta
   };
 }
 
-export function shown(id: string, vintageYear: number | null, role: SlotImage['role'] = 'PACKSHOT'): SlotImage {
-  return { id, role, vintageYear, reviewState: 'ADMIN', urls: urls(id) };
+export function shown(id: string, role: SlotImage['role'] = 'PACKSHOT'): SlotImage {
+  return { id, role, reviewState: 'ADMIN', urls: urls(id) };
 }
