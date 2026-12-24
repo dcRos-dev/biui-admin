@@ -77,7 +77,7 @@ export const queueApi = {
       limit,
     }),
   flags: (
-    query: { claim?: ClaimFilter; productId?: string },
+    query: { claim?: ClaimFilter; productId?: string; entityType?: string },
     cursor: string | null,
     limit: number,
   ) => api.get<Page<ContentFlag>>('/admin/content-flags', { ...query, cursor, limit }),
@@ -150,6 +150,7 @@ export const imageApi = {
 
 // ---- Text flags -----------------------------------------------------------------
 
+/** On a text of a venue: dismiss = approved, shown; confirm = refused, hidden. */
 export const flagApi = {
   dismiss: (id: string) => api.post<DecisionResult>(`/admin/content-flags/${id}/dismiss`),
   confirm: (id: string) => api.post<DecisionResult>(`/admin/content-flags/${id}/confirm`),

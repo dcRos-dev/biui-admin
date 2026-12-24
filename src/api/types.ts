@@ -135,6 +135,18 @@ export interface ProductRevision {
   createdAt: string;
 }
 
+/** The text of an open flag on a note or a description of a venue. */
+export interface FlaggedVenueText {
+  text: string;
+  /** PENDING: hidden from the customers; VISIBLE: they still see it. */
+  status: string;
+  venue: { id: string; venueName: string };
+  /** Only for a note. */
+  product: { id: string; name: string; producer: string } | null;
+  /** null: the AI did not answer, or is off. */
+  ai: { offensive: boolean; relevant: boolean; category: string; confidence: number } | null;
+}
+
 export interface ContentFlag extends ClaimFields {
   id: string;
   entityType: string;
@@ -146,6 +158,8 @@ export interface ContentFlag extends ClaimFields {
   status: string;
   createdAt: string;
   closedAt: string | null;
+  /** Notes and descriptions of the venues, while the flag is open. */
+  venueText?: FlaggedVenueText | null;
 }
 
 export type VariantUrls = Record<string, string | null>;

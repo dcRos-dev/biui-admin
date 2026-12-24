@@ -110,6 +110,15 @@ Production is not published from here.
 - A banner with the environment (`VITE_ENV_LABEL`, "STAGING") is on every page.
 - Texts typed by users (report messages) are shown as text, never as HTML.
 
+## Texts of the venues
+
+Backend side: `docs/text-moderation.md`. Notes and descriptions of the venues
+(`LISTING_NOTE`, `VENUE_DESCRIPTION`) arrive in the queue of the text flags, with
+the same routes. There the decision changes what the customers see:
+**Approve = `dismiss`** (shown), **Reject = `confirm`** (hidden). The opinion of
+the AI is only a help: both buttons weigh the same. Codes the portal does not
+know (reason, type, category, outcome) are shown as they are.
+
 ## Catalog
 
 `/catalog` lists every product, verified or not, from `GET /product` (the route
