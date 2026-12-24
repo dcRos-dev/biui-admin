@@ -110,6 +110,13 @@ Production is not published from here.
 - A banner with the environment (`VITE_ENV_LABEL`, "STAGING") is on every page.
 - Texts typed by users (report messages) are shown as text, never as HTML.
 
+## Catalog
+
+`/catalog` lists every product, verified or not, from `GET /product` (the route
+of the app: search on name and producer, type, country, order, numbered pages).
+Filters and page are in the address, and a product opened from there goes back
+to the same page. The backend has no filter on `verified`: the state is a badge.
+
 ## Look
 
 The portal speaks the language of the BIUI app: palette, type, radii and spacing

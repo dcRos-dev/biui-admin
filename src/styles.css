@@ -151,7 +151,7 @@ label:has(> input[type='checkbox']), label:has(> input[type='radio']) {
 }
 .active .count { background: var(--surface); }
 .who { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 4px 0; border-top: 1px solid var(--border); }
-.who > strong { flex: 1 1 110px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.who > strong { flex: 1 1 64px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .who select { min-height: 36px; padding: 4px 28px 4px 10px; font-size: 13px; font-weight: 600; background-position: right 13px center, right 8px center; }
 .avatar {
   width: 36px; height: 36px; flex: none; border-radius: var(--pill); background: var(--ink); color: #fff;

@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthProvider';
 import { Layout } from './components/Layout';
 import { Loading } from './components/States';
+import { CatalogPage } from './pages/CatalogPage';
 import { DashboardPage } from './pages/Dashboard';
 import { FlagQueuePage } from './pages/FlagQueue';
 import { ImageQueuePage } from './pages/ImageQueue';
@@ -51,6 +52,7 @@ export function App() {
       />
       <Route element={<RequireAuth />}>
         <Route index element={<DashboardPage />} />
+        <Route path="catalog" element={<CatalogPage />} />
         <Route path="products" element={<ProductQueuePage />} />
         <Route path="products/:id" element={<ProductDetailPage />} />
         <Route path="products/:id/edit" element={<ProductEditPage />} />
