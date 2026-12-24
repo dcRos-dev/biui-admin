@@ -42,6 +42,12 @@ export function hasKey(key: string): key is Key {
   return key in it;
 }
 
+/** Text of a code of the backend; a code not known yet is shown as it is. */
+export function codeLabel(t: I18n['t'], prefix: string, code: string): string {
+  const key = `${prefix}.${code}`;
+  return hasKey(key) ? t(key) : code;
+}
+
 /** One message for every error code the portal knows; never a generic one. */
 export function errorText(
   lang: Lang,

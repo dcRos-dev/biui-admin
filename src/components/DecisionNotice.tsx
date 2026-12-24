@@ -1,15 +1,17 @@
 import type { DecisionState } from '../lib/useDecision';
 import { adminName } from '../lib/claims';
 import { useI18n } from '../i18n';
-import { HandledNotice, Notice } from './Notice';
+import { HandledNotice, Notice, type Subject } from './Notice';
 
 export function DecisionNotice({
   state,
+  subject,
   onNext,
   onForce,
   doneKey = 'decision.done',
 }: {
   state: DecisionState;
+  subject?: Subject;
   onNext?: () => void;
   /** Repeats the decision on purpose, over the one already taken. */
   onForce?: () => void;
@@ -35,7 +37,7 @@ export function DecisionNotice({
       );
     case 'conflict':
       if (state.conflict.kind === 'ALREADY_HANDLED') {
-        return <HandledNotice conflict={state.conflict} onNext={onNext} onForce={onForce} />;
+        return <HandledNotice conflict={state.conflict} subject={subject} onNext={onNext} onForce={onForce} />;
       }
       if (state.conflict.kind === 'PRODUCT_CONFLICT') {
         return (

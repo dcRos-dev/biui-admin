@@ -13,6 +13,12 @@ const OUTCOMES: Record<string, Key> = {
   CONFIRMED: 'outcome.CONFIRMED',
 };
 
+/** On a text of a venue, dismiss approves it and confirm refuses it. */
+const TEXT_OUTCOMES: Record<string, Key> = {
+  DISMISSED: 'outcome.textApproved',
+  CONFIRMED: 'outcome.textRejected',
+};
+
 /** What happened to a decision: the conflict, or a plain message. */
 export function Notice({
   kind,
@@ -29,25 +35,33 @@ export function Notice({
 }
 
 /** "Already decided by X: approved, 14:32" - and the way to the next one. */
+/** What was being decided: the same outcome reads differently. */
+export type Subject = 'photo' | 'venueText';
+
 export function HandledNotice({
   conflict,
+  subject = 'photo',
   onNext,
   onForce,
 }: {
   conflict: Extract<Conflict, { kind: 'ALREADY_HANDLED' }>;
+  subject?: Subject;
   onNext?: () => void;
   onForce?: () => void;
 }) {
   const { t, date } = useI18n();
   const { handled } = conflict;
-  const outcomeKey = OUTCOMES[handled.outcome];
-  // Nobody decided on this photo: it was closed by what happened in its slot.
+  const ofText = subject === 'venueText';
+  const outcomeKey = (ofText && TEXT_OUTCOMES[handled.outcome]) || OUTCOMES[handled.outcome];
+  // Nobody decided: another photo was approved, or the venue changed its text.
   const superseded = handled.outcome === 'SUPERSEDED';
   return (
     <Notice kind="warning">
       <p>
         {superseded
-          ? t('conflict.superseded', { when: date(handled.at) })
+          ? t(ofText ? 'conflict.textChanged' : 'conflict.superseded', { when: date(handled.at) })
+          : ofText && handled.outcome === 'DISMISSED' && !handled.by
+            ? t('conflict.textByAi', { when: date(handled.at) })
           : t('conflict.handled', {
               name: handled.by ? adminName(handled.by) : t('conflict.someone'),
               outcome: outcomeKey ? t(outcomeKey) : handled.outcome,

@@ -8,7 +8,7 @@ import { ClaimBar } from '../components/ClaimBar';
 import { DecisionNotice } from '../components/DecisionNotice';
 import { PhotoUpload, RestoreButton } from '../components/ProductTools';
 import { Empty, ErrorState, Loading } from '../components/States';
-import { hasKey, useI18n, type Key } from '../i18n';
+import { codeLabel, hasKey, useI18n, type Key } from '../i18n';
 import { cameFromCatalog } from '../lib/catalog';
 import { changedFieldNames, formatValue, humanize } from '../lib/format';
 import { useDecision } from '../lib/useDecision';
@@ -284,7 +284,7 @@ function Flags({
         <ul className="list">
           {flags.data.items.map((flag) => (
             <li key={flag.id}>
-              <strong>{flag.field}</strong> - {flag.reason}
+              <strong>{flag.field}</strong> - {codeLabel(t, 'flagReason', flag.reason)}
               <div className="muted">{date(flag.createdAt)}</div>
               <div className="actions">
                 <button
