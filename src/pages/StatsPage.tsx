@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { statsApi, type StatsQuery } from '../api/admin';
 import { DataTable } from '../components/DataTable';
+import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { hasKey, useI18n } from '../i18n';
 
@@ -26,8 +27,7 @@ export function StatsPage() {
 
   return (
     <>
-      <h1>{t('stats.title')}</h1>
-      <p className="hint">{t('stats.hint')}</p>
+      <PageHead title={t('stats.title')} hint={t('stats.hint')} />
       <form
         className="filters"
         onSubmit={(event) => {
@@ -79,7 +79,7 @@ export function StatsPage() {
           <div className="cards">
             {Object.entries(overview.data.totals).map(([key, value]) => (
               <section className="card" key={key}>
-                <h2>{label(key)}</h2>
+                <h3>{label(key)}</h3>
                 <p className="big">{value === null ? '-' : value}</p>
               </section>
             ))}
@@ -123,7 +123,9 @@ export function StatsPage() {
       ) : images.isError ? (
         <ErrorState error={images.error} onRetry={() => void images.refetch()} />
       ) : (
-        <pre className="json">{JSON.stringify(images.data, null, 2)}</pre>
+        <div className="card">
+          <pre className="json">{JSON.stringify(images.data, null, 2)}</pre>
+        </div>
       )}
     </>
   );

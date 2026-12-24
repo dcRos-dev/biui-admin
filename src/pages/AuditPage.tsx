@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { auditApi, type AuditFilters } from '../api/admin';
 import { Pager } from '../components/Pager';
+import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { PAGE_SIZE } from '../config';
 import { useI18n } from '../i18n';
@@ -21,8 +22,7 @@ export function AuditPage() {
   const set = (patch: AuditFilters) => setForm((f) => ({ ...f, ...patch }));
   return (
     <>
-      <h1>{t('audit.title')}</h1>
-      <p className="hint">{t('audit.hint')}</p>
+      <PageHead title={t('audit.title')} hint={t('audit.hint')} />
       <form
         className="filters"
         onSubmit={(event) => {

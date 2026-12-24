@@ -5,6 +5,7 @@ import { authApi } from '../api/endpoints';
 import { isApiError } from '../api/errors';
 import type { ConfirmedSession, MfaSetup } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
+import { Logo } from '../components/Logo';
 import { Notice } from '../components/Notice';
 import { useI18n } from '../i18n';
 import { downloadText, recoveryFileText } from '../lib/recovery';
@@ -57,7 +58,10 @@ export function LoginPage() {
 
   return (
     <main className="login">
-      <h1>{t('app.name')}</h1>
+      <h1 aria-label={t('app.name')}>
+        <Logo width={150} />
+        <span className="badge">Admin</span>
+      </h1>
       {endReason === 'IDLE' && <Notice kind="info">{t('login.idleEnded')}</Notice>}
       {endReason === 'EXPIRED' && <Notice kind="info">{t('login.sessionEnded')}</Notice>}
       {message && <Notice kind="error">{message}</Notice>}

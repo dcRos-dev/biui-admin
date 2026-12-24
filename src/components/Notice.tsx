@@ -61,7 +61,7 @@ export function HandledNotice({
           </button>
         )}
         {onForce && (
-          <button type="button" onClick={onForce}>
+          <button type="button" className="secondary" onClick={onForce}>
             {t('decision.forceAnyway')}
           </button>
         )}

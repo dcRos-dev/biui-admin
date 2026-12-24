@@ -138,7 +138,7 @@ export function RestoreButton({ productId, revisionId }: { productId: string; re
 
   if (step === 'idle' && !restore.isError) {
     return (
-      <button type="button" onClick={() => setStep('confirm')}>
+      <button type="button" className="secondary" onClick={() => setStep('confirm')}>
         {t('revision.restore')}
       </button>
     );
@@ -152,7 +152,7 @@ export function RestoreButton({ productId, revisionId }: { productId: string; re
             <button type="button" disabled={restore.isPending} onClick={() => restore.mutate(false)}>
               {t('revision.restoreNow')}
             </button>
-            <button type="button" onClick={() => setStep('idle')}>
+            <button type="button" className="secondary" onClick={() => setStep('idle')}>
               {t('action.cancel')}
             </button>
           </div>
@@ -170,6 +170,7 @@ export function RestoreButton({ productId, revisionId }: { productId: string; re
             )}
             <button
               type="button"
+              className="secondary"
               onClick={() => {
                 restore.reset();
                 setStep('idle');

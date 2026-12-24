@@ -67,10 +67,16 @@ describe('review of a proposal', () => {
     expect(host.textContent).toContain('Proposta da Enoteca Aurora');
     expect(host.textContent).toContain('Sostituisce la foto del prodotto.');
     expect(host.textContent).toContain('L’altra proposta in attesa verrà chiusa.');
-    expect(host.textContent).toContain('Proposta da un locale');
     expect(host.textContent).not.toContain('PROPOSED_BY_VENUE');
     await act(async () => button('Approva e sostituisci')!.click());
     expect(approve).toHaveBeenCalledWith('img-a', false);
+  });
+
+  it('the reasons of the check are readable and in sight', async () => {
+    await open([detail({ reviewReasons: ['BLURRY', 'PROPOSED_BY_VENUE'], proposedByVenue: null })]);
+    const facts = host.querySelector('.badges')!.textContent;
+    expect(facts).toContain('Foto sfocata');
+    expect(facts).toContain('Proposta da un locale');
   });
 
   it('A approves with no vintage in the request, never while typing the reason', async () => {
