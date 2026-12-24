@@ -2,6 +2,7 @@
 const PATHS = {
   home: ['M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
   bottle: ['M10 3h4v5l2 4v9H8v-9l2-4z', 'M8 15h8'],
+  grid: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
   photo: ['M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z', 'M9 9.5h.01', 'M4 18l5-4 3 2 4-4 5 5'],
   flag: ['M5 21V4h12l-2 4 2 4H5'],
   vat: ['M7 3h7l4 4v14H7z', 'M10 12h5', 'M10 16h5'],

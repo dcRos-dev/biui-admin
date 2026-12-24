@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { flagApi, productApi, queueApi } from '../api/endpoints';
 import type { Product, ProductPhoto } from '../api/types';
 import { useClaim } from '../claims/useClaim';
@@ -9,6 +9,7 @@ import { DecisionNotice } from '../components/DecisionNotice';
 import { PhotoUpload, RestoreButton } from '../components/ProductTools';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { hasKey, useI18n, type Key } from '../i18n';
+import { cameFromCatalog } from '../lib/catalog';
 import { changedFieldNames, formatValue, humanize } from '../lib/format';
 import { useDecision } from '../lib/useDecision';
 import { useTakeNext } from '../lib/useTakeNext';
@@ -33,6 +34,8 @@ const DETAIL_SECTIONS = ['wine', 'beer', 'spirit'] as const;
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const productId = id ?? '';
+  const { state } = useLocation();
+  const catalog = cameFromCatalog(state);
   const { t, date } = useI18n();
   const claim = useClaim('PRODUCT_REVIEW', productId);
   const [override, setOverride] = useState(false);
@@ -52,6 +55,7 @@ export function ProductDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['product-flags', productId] });
     void queryClient.invalidateQueries({ queryKey: ['summary'] });
     void queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+    void queryClient.invalidateQueries({ queryKey: ['catalog'] });
   };
 
   if (product.isPending) return <Loading />;
@@ -60,8 +64,8 @@ export function ProductDetailPage() {
 
   return (
     <>
-      <Link className="back" to="/products">
-        {t('nav.backToProducts')}
+      <Link className="back" to={catalog ?? '/products'}>
+        {t(catalog ? 'nav.backToCatalog' : 'nav.backToProducts')}
       </Link>
       <h1>
         {data.name} <small>{data.producer}</small>
@@ -88,7 +92,7 @@ export function ProductDetailPage() {
         >
           {data.verified ? t('product.alreadyVerified') : t('product.verify')}
         </button>
-        <Link className="button secondary" to={`/products/${productId}/edit`}>
+        <Link className="button secondary" to={`/products/${productId}/edit`} state={state}>
           {t('product.edit')}
         </Link>
         <button type="button" className="secondary" onClick={() => next.take('PRODUCT_REVIEW')} disabled={next.pending}>

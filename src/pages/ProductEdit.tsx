@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { editApi, refApi, type ProductConflictBody } from '../api/admin';
 import { productApi } from '../api/endpoints';
 import { ApiError } from '../api/errors';
@@ -54,6 +54,7 @@ type Outcome =
 export function ProductEditPage() {
   const { id } = useParams<{ id: string }>();
   const productId = id ?? '';
+  const { state } = useLocation();
   const read = useQuery({
     queryKey: ['product-edit', productId],
     queryFn: () => productApi.get(productId),
@@ -66,7 +67,7 @@ export function ProductEditPage() {
   if (read.isError) return <ErrorState error={read.error} onRetry={() => void read.refetch()} />;
   return (
     <>
-      <Link className="back" to={`/products/${productId}`}>
+      <Link className="back" to={`/products/${productId}`} state={state}>
         {t('edit.back')}
       </Link>
       <Editor
@@ -145,6 +146,7 @@ function Editor({
       void queryClient.invalidateQueries({ queryKey: ['product', productId] });
       void queryClient.invalidateQueries({ queryKey: ['revisions', productId] });
       void queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+      void queryClient.invalidateQueries({ queryKey: ['catalog'] });
     } catch (error) {
       if (error instanceof ApiError && error.code === 'PRODUCT_CONFLICT') {
         const body = error.body as Partial<ProductConflictBody>;

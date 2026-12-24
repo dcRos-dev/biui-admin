@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { queueApi } from '../api/endpoints';
 import type { SummaryCounts } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Key } from '../i18n';
+import { cameFromCatalog } from '../lib/catalog';
 import { EnvBanner } from './EnvBanner';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
@@ -28,6 +29,7 @@ const GROUPS: Array<{ title: Key; items: Item[] }> = [
   {
     title: 'nav.group.manage',
     items: [
+      { to: '/catalog', label: 'nav.catalog', icon: 'grid' },
       { to: '/vat', label: 'nav.vat', icon: 'vat' },
       { to: '/events', label: 'nav.events', icon: 'calendar' },
       { to: '/references', label: 'nav.references', icon: 'list' },
@@ -51,6 +53,8 @@ export function Layout() {
     queryFn: queueApi.summary,
     refetchInterval: 60_000,
   });
+  // A product opened from the catalog belongs to it, not to the work to do.
+  const inCatalog = cameFromCatalog(useLocation().state) !== null;
   const name = admin?.displayName || admin?.email || '';
   return (
     <>
@@ -68,7 +72,16 @@ export function Layout() {
                 {group.items.map(({ to, label, icon, count }) => {
                   const waiting = count && summary.data ? count(summary.data) : 0;
                   return (
-                    <NavLink key={to} to={to} end={to === '/'}>
+                    <NavLink
+                      key={to}
+                      to={to}
+                      end={to === '/'}
+                      className={({ isActive }) =>
+                        (to === '/products' ? isActive && !inCatalog : isActive || (to === '/catalog' && inCatalog))
+                          ? 'active'
+                          : ''
+                      }
+                    >
                       <Icon name={icon} />
                       <span>{t(label)}</span>
                       {waiting > 0 && <span className="count">{waiting > 999 ? '999+' : waiting}</span>}

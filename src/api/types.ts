@@ -105,6 +105,14 @@ export interface Product extends ProductSummary {
   spirit?: Record<string, unknown>;
 }
 
+/** GET /product: numbered pages. `limit` is the one really used (the server caps it). */
+export interface CatalogResult {
+  items: Product[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface ProductReport {
   id: string;
   reason: string;

@@ -1,5 +1,6 @@
 import { api, send } from './http';
 import type {
+  CatalogResult,
   Claim,
   ClaimFilter,
   ClaimType,
@@ -105,7 +106,23 @@ export interface ProductRead {
   etag: string | null;
 }
 
+export interface CatalogFilters {
+  /** In the name or in the producer. */
+  q?: string;
+  type?: string;
+  countryCode?: string;
+}
+
 export const productApi = {
+  /** The whole catalog, verified or not. */
+  list: (filters: CatalogFilters, sort: 'name' | 'recent', page: number, limit: number) =>
+    api.get<CatalogResult>('/product', {
+      ...filters,
+      sortBy: sort === 'recent' ? 'createdAt' : 'name',
+      sortOrder: sort === 'recent' ? 'desc' : 'asc',
+      page,
+      limit,
+    }),
   get: async (id: string): Promise<ProductRead> => {
     const reply = await send<Product>(`/product/${id}`);
     return { product: reply.data, etag: reply.headers.get('ETag') };
