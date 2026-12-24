@@ -6,7 +6,7 @@ import type { ProductImageDetail } from '../api/types';
 import { useClaim } from '../claims/useClaim';
 import { ClaimBar } from '../components/ClaimBar';
 import { DecisionNotice } from '../components/DecisionNotice';
-import { EffectLines, ProductImages, ProposalCompare, ProposalHead } from '../components/ImageProposal';
+import { EffectLines, ImageFacts, ProductImages, ProposalCompare } from '../components/ImageProposal';
 import { Notice } from '../components/Notice';
 import { ErrorState, Loading } from '../components/States';
 import { hasKey, useI18n, type Key } from '../i18n';
@@ -132,52 +132,38 @@ function ImageReview({ imageId }: { imageId: string }) {
 
   return (
     <>
-      <p>
-        <Link to={`/images${search}`}>{t('nav.backToImages')}</Link>
-      </p>
+      <Link className="back" to={`/images${search}`}>
+        {t('nav.backToImages')}
+      </Link>
       <h1>
-        {image.product.name} <small className="muted">{image.product.producer}</small>
+        {image.product.name} <small>{image.product.producer}</small>
       </h1>
-      <ProposalHead image={image} />
       <ClaimBar state={claim} override={override} onOverride={setOverride} />
 
-      <div className="zoom" role="group" aria-label={t('image.zoom')}>
-        {ZOOMS.map((level) => (
-          <button
-            key={level}
-            type="button"
-            aria-pressed={zoom === level}
-            onClick={() => setZoom(level)}
-          >
-            {level}x
-          </button>
-        ))}
+      <div className="review-tools">
+        <ImageFacts image={image} mine={claim.status === 'mine'} />
+        <div className="zoom" role="group" aria-label={t('image.zoom')}>
+          {ZOOMS.map((level) => (
+            <button
+              key={level}
+              type="button"
+              className="chip"
+              aria-pressed={zoom === level}
+              onClick={() => setZoom(level)}
+            >
+              {level}x
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="compare">
         <OriginalPane image={image} zoom={zoom} onReload={() => void detail.refetch()} />
-        <Pane title={t('image.cutout')} url={cutout} zoom={zoom} checker />
+        <Pane title={t('image.cutout')} note={t('image.cutoutNote')} url={cutout} zoom={zoom} cutout />
         <Pane title={t('image.current')} url={currentUrl} zoom={zoom} empty={t('image.noCurrent')} />
       </div>
 
       <ProposalCompare image={image} search={search} />
-
-      {!done && <EffectLines plan={plan} />}
-
-      <div className="actions sticky">
-        <button type="button" disabled={blocked || busy} onClick={() => void decide({ action: 'approve' }, false)}>
-          {t(plan.button)} (A)
-        </button>
-        <button type="button" disabled={blocked || busy} onClick={() => setRejecting(true)}>
-          {t('image.reject')} (R)
-        </button>
-        <button type="button" disabled={blocked || busy} onClick={() => setConfirmRemove(true)}>
-          {t('image.remove')}
-        </button>
-        <button type="button" onClick={() => next.take('PRODUCT_IMAGE', { proposals })} disabled={next.pending}>
-          {t('action.nextItem')} (N)
-        </button>
-      </div>
 
       {rejecting && (
         <form
@@ -197,7 +183,7 @@ function ImageReview({ imageId }: { imageId: string }) {
               autoFocus
             />
           </label>
-          <div className="quick">
+          <div className="chips">
             {QUICK_REASONS.map((key) => (
               <button key={key} type="button" className="chip" onClick={() => setReason(t(key))}>
                 {t(key)}
@@ -208,7 +194,7 @@ function ImageReview({ imageId }: { imageId: string }) {
             <button type="submit" disabled={busy || reason.trim().length === 0}>
               {t('image.confirmReject')}
             </button>
-            <button type="button" onClick={() => setRejecting(false)}>
+            <button type="button" className="secondary" onClick={() => setRejecting(false)}>
               {t('action.cancel')} (Esc)
             </button>
           </div>
@@ -222,7 +208,7 @@ function ImageReview({ imageId }: { imageId: string }) {
             <button type="button" disabled={busy} onClick={() => void decide({ action: 'remove' }, false)}>
               {t('image.removeYes')}
             </button>
-            <button type="button" onClick={() => setConfirmRemove(false)}>
+            <button type="button" className="secondary" onClick={() => setConfirmRemove(false)}>
               {t('action.cancel')} (Esc)
             </button>
           </div>
@@ -236,6 +222,42 @@ function ImageReview({ imageId }: { imageId: string }) {
       />
       {next.empty === 'PRODUCT_IMAGE' && <p className="hint">{t('queue.noneFree')}</p>}
       {next.error != null && <Notice kind="error">{error(next.error)}</Notice>}
+
+      <div className="decision">
+        {done ? <div className="effect" /> : <EffectLines plan={plan} />}
+        <div className="actions">
+          <button
+            type="button"
+            className="accent"
+            aria-keyshortcuts="A"
+            disabled={blocked || busy || done}
+            onClick={() => void decide({ action: 'approve' }, false)}
+          >
+            {t(plan.button)} <kbd>A</kbd>
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            aria-keyshortcuts="R"
+            disabled={blocked || busy || done}
+            onClick={() => setRejecting(true)}
+          >
+            {t('image.reject')} <kbd>R</kbd>
+          </button>
+          <button
+            type="button"
+            className={done ? undefined : 'secondary'}
+            aria-keyshortcuts="N"
+            onClick={() => next.take('PRODUCT_IMAGE', { proposals })}
+            disabled={next.pending}
+          >
+            {t('action.nextItem')} <kbd>N</kbd>
+          </button>
+          <button type="button" className="danger" disabled={blocked || busy} onClick={() => setConfirmRemove(true)}>
+            {t('image.remove')}
+          </button>
+        </div>
+      </div>
 
       <ProductImages images={image.productImages} />
       <Why image={image} />
@@ -265,7 +287,7 @@ function OriginalPane({
       onError={() => setBroken(true)}
       action={
         image.originalUrl && (broken || expired) ? (
-          <button type="button" onClick={onReload}>
+          <button type="button" className="secondary" onClick={onReload}>
             {t('image.reloadOriginal')}
           </button>
         ) : null
@@ -277,16 +299,18 @@ function OriginalPane({
 function Pane({
   title,
   url,
+  note,
   zoom,
-  checker,
+  cutout,
   empty,
   onError,
   action,
 }: {
   title: string;
   url: string | null;
+  note?: string;
   zoom: number;
-  checker?: boolean;
+  cutout?: boolean;
   empty?: string;
   onError?: () => void;
   action?: React.ReactNode;
@@ -294,8 +318,10 @@ function Pane({
   const { t } = useI18n();
   return (
     <figure className="pane">
-      <figcaption>{title}</figcaption>
-      <div className={`frame${checker ? ' checker' : ''}`}>
+      <figcaption>
+        {title} {note && <span className="muted">{note}</span>}
+      </figcaption>
+      <div className={`frame${cutout ? ' cutout' : ''}${url ? '' : ' empty'}`}>
         {url ? (
           <img
             src={url}
@@ -333,19 +359,8 @@ function Why({ image }: { image: ProductImageDetail }) {
     [t('image.captureMeta'), image.captureMeta],
   ];
   return (
-    <section>
-      <h2>{t('image.why')}</h2>
-      {image.reviewReasons.length > 0 && (
-        <ul className="plain">
-          {image.reviewReasons.map((reason) => (
-            <li key={reason}>
-              {hasKey(`reviewReason.${reason}`)
-                ? t(`reviewReason.${reason}` as Key)
-                : t('reviewReason.UNKNOWN', { code: reason })}
-            </li>
-          ))}
-        </ul>
-      )}
+    <details className="card">
+      <summary>{t('image.details')}</summary>
       <dl className="fields">
         {rows.map(([label, value]) => (
           <div key={label}>
@@ -362,6 +377,6 @@ function Why({ image }: { image: ProductImageDetail }) {
           </div>
         ))}
       </dl>
-    </section>
+    </details>
   );
 }

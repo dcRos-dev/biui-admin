@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { eventApi, itemsOf, vatApi, type VenueEvent, type VenueHit } from '../api/admin';
 import { Notice } from '../components/Notice';
+import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { useI18n } from '../i18n';
 
@@ -52,8 +53,7 @@ export function EventsPage() {
 
   return (
     <>
-      <h1>{t('events.title')}</h1>
-      <p className="hint">{t('events.hint')}</p>
+      <PageHead title={t('events.title')} hint={t('events.hint')} />
       <form
         className="filters"
         onSubmit={(event) => {
@@ -82,7 +82,7 @@ export function EventsPage() {
           <ul className="list">
             {venues.data.map((hit) => (
               <li key={hit.id}>
-                <button type="button" onClick={() => setVenue(hit)} aria-pressed={venue?.id === hit.id}>
+                <button type="button" className="chip" onClick={() => setVenue(hit)} aria-pressed={venue?.id === hit.id}>
                   {hit.venueName ?? hit.id}
                   {hit.city ? ` · ${hit.city}` : ''}
                 </button>
@@ -110,7 +110,7 @@ export function EventsPage() {
                       {image && <img className="thumb" src={image} alt="" loading="lazy" />}
                       <strong>{item.title}</strong>
                       {typeof item.startsAt === 'string' && <span className="muted">{item.startsAt}</span>}
-                      <button type="button" onClick={() => setTarget(item)}>
+                      <button type="button" className="secondary" onClick={() => setTarget(item)}>
                         {t('events.remove')}
                       </button>
                     </div>
@@ -144,7 +144,7 @@ export function EventsPage() {
             >
               {t('events.confirm')}
             </button>
-            <button type="button" onClick={() => setTarget(null)}>
+            <button type="button" className="secondary" onClick={() => setTarget(null)}>
               {t('action.cancel')}
             </button>
           </div>

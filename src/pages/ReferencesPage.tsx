@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { refApi, referenceApi, type AdminVesselType } from '../api/admin';
 import { DataTable } from '../components/DataTable';
 import { Notice } from '../components/Notice';
+import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { useI18n, type Key } from '../i18n';
 import { humanize } from '../lib/format';
@@ -23,8 +24,8 @@ export function ReferencesPage() {
   const [tab, setTab] = useState<Tab>('vessels');
   return (
     <>
-      <h1>{t('ref.title')}</h1>
-      <div className="actions" role="tablist">
+      <PageHead title={t('ref.title')} />
+      <div className="chips" role="tablist">
         {TABS.map((id) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
             {t(TAB_KEY[id])}
@@ -82,10 +83,10 @@ function Vessels() {
             const vessel = row as unknown as AdminVesselType;
             return (
               <div className="actions">
-                <button type="button" onClick={() => setEditing(vessel)}>
+                <button type="button" className="secondary" onClick={() => setEditing(vessel)}>
                   {t('ref.edit')}
                 </button>
-                <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(vessel)}>
+                <button type="button" className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(vessel)}>
                   {vessel.isActive ? t('ref.vessels.deactivate') : t('ref.vessels.activate')}
                 </button>
               </div>
@@ -192,7 +193,7 @@ function VesselForm({
         <button type="submit" disabled={!valid || save.isPending}>
           {t('edit.save')}
         </button>
-        <button type="button" onClick={onCancel}>
+        <button type="button" className="secondary" onClick={onCancel}>
           {t('action.cancel')}
         </button>
       </div>

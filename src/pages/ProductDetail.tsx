@@ -60,17 +60,27 @@ export function ProductDetailPage() {
 
   return (
     <>
-      <p>
-        <Link to="/products">{t('nav.backToProducts')}</Link>
-      </p>
+      <Link className="back" to="/products">
+        {t('nav.backToProducts')}
+      </Link>
       <h1>
-        {data.name} <small className="muted">{data.producer}</small>
+        {data.name} <small>{data.producer}</small>
       </h1>
+      <div className="badges">
+        <span className="badge">
+          <span className={`dot kind-${data.type}`} />
+          {t(`type.${data.type}`)}
+        </span>
+        <span className={data.verified ? 'badge ok' : 'badge warning'}>
+          {t(data.verified ? 'product.verified' : 'product.notVerified')}
+        </span>
+      </div>
       <ClaimBar state={claim} override={override} onOverride={setOverride} />
 
       <div className="actions">
         <button
           type="button"
+          className="accent"
           disabled={blocked || verify.pending || data.verified}
           onClick={async () => {
             if (await verify.run(() => productApi.verify(productId))) refresh();
@@ -78,10 +88,10 @@ export function ProductDetailPage() {
         >
           {data.verified ? t('product.alreadyVerified') : t('product.verify')}
         </button>
-        <Link className="button" to={`/products/${productId}/edit`}>
+        <Link className="button secondary" to={`/products/${productId}/edit`}>
           {t('product.edit')}
         </Link>
-        <button type="button" onClick={() => next.take('PRODUCT_REVIEW')} disabled={next.pending}>
+        <button type="button" className="secondary" onClick={() => next.take('PRODUCT_REVIEW')} disabled={next.pending}>
           {t('action.takeNext')}
         </button>
       </div>
@@ -89,17 +99,25 @@ export function ProductDetailPage() {
       <DecisionNotice state={verify.state} onNext={() => next.take('PRODUCT_REVIEW')} />
 
       <div className="two-columns">
-        <section>
+        <section className="card">
           <h2>{t('product.fields')}</h2>
           <FieldList product={data} />
         </section>
-        <section>
-          <Photos product={data} />
+        <div>
+          <section className="card">
+            <Photos product={data} />
+          </section>
           <PhotoUpload product={data} disabled={blocked} />
-          <Reports productId={productId} />
-          <Flags productId={productId} blocked={blocked} onChanged={refresh} />
-          <Revisions productId={productId} />
-        </section>
+          <section className="card">
+            <Reports productId={productId} />
+          </section>
+          <section className="card">
+            <Flags productId={productId} blocked={blocked} onChanged={refresh} />
+          </section>
+          <section className="card">
+            <Revisions productId={productId} />
+          </section>
+        </div>
       </div>
       <p className="muted">{t('product.updatedAt', { when: date(data.updatedAt) })}</p>
     </>
@@ -171,6 +189,7 @@ function Photos({ product }: { product: Product }) {
   const entries = Object.entries(product.images ?? {}).filter(
     (entry): entry is [string, ProductPhoto] => entry[1] !== null,
   );
+  const roleName = (role: string) => (role === 'LOGO' ? t('enum.LOGO') : t('enum.PACKSHOT'));
   return (
     <>
       <h2>{t('product.photos')}</h2>
@@ -182,15 +201,17 @@ function Photos({ product }: { product: Product }) {
             const src = urls.md ?? urls.lg ?? urls.sm;
             return src ? (
               <figure key={role}>
-                <img src={src} alt={role} loading="lazy" referrerPolicy="no-referrer" />
-                <figcaption>{role}</figcaption>
+                <div className="photo">
+                  <img src={src} alt={roleName(role)} loading="lazy" referrerPolicy="no-referrer" />
+                </div>
+                <figcaption>{roleName(role)}</figcaption>
               </figure>
             ) : null;
           })}
         </div>
       )}
       <p>
-        <Link to="/images">{t('product.goToImages')}</Link>
+        <Link className="chip" to="/images">{t('product.goToImages')}</Link>
       </p>
     </>
   );
@@ -264,6 +285,7 @@ function Flags({
               <div className="actions">
                 <button
                   type="button"
+                  className="secondary"
                   disabled={blocked || decision.pending}
                   onClick={async () => {
                     if (await decision.run(() => flagApi.dismiss(flag.id))) onChanged();

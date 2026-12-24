@@ -4,8 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { queueApi, type ReviewFilters } from '../api/endpoints';
 import type { ClaimFilter, ReviewReason } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
+import { ChoiceChips, ToggleChip } from '../components/Chips';
 import { ClaimBadge } from '../components/ClaimBadge';
+import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
+import { PageHead } from '../components/PageHead';
 import { Pager } from '../components/Pager';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { PAGE_SIZE } from '../config';
@@ -63,7 +66,27 @@ export function ProductQueuePage() {
 
   return (
     <>
-      <h1>{t('queue.products')}</h1>
+      <PageHead title={t('queue.products')}>
+        <button type="button" onClick={() => next.take('PRODUCT_REVIEW', filters)} disabled={next.pending}>
+          {t('action.takeNext')}
+        </button>
+      </PageHead>
+      <div className="chips">
+        <ChoiceChips
+          label={t('filter.reason')}
+          all={t('filter.all')}
+          options={REASONS.map((value) => ({ value, label: t(`reason.${value}`) }))}
+          value={filters.reason}
+          onChange={(value) => setFilter('reason', value)}
+        />
+        <span className="chips-sep" aria-hidden="true" />
+        <ToggleChip
+          on={filters.withPendingImage === true}
+          onChange={(on) => setFilter('withPendingImage', on ? 'true' : undefined)}
+        >
+          {t('filter.pendingImage')}
+        </ToggleChip>
+      </div>
       <form
         className="filters"
         onSubmit={(e) => {
@@ -71,16 +94,10 @@ export function ProductQueuePage() {
           setFilter('q', search.trim() || undefined);
         }}
       >
-        <label>
-          {t('filter.reason')}
-          <select value={filters.reason ?? ''} onChange={(e) => setFilter('reason', e.target.value)}>
-            <option value="">{t('filter.all')}</option>
-            {REASONS.map((r) => (
-              <option key={r} value={r}>
-                {t(`reason.${r}`)}
-              </option>
-            ))}
-          </select>
+        <label className="search">
+          {t('filter.search')}
+          <Icon name="search" size={18} />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <label>
           {t('filter.type')}
@@ -115,25 +132,8 @@ export function ProductQueuePage() {
             ))}
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={filters.withPendingImage === true}
-            onChange={(e) => setFilter('withPendingImage', e.target.checked ? 'true' : undefined)}
-          />{' '}
-          {t('filter.pendingImage')}
-        </label>
-        <label>
-          {t('filter.search')}
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </label>
-        <button type="submit">{t('action.search')}</button>
-        <button
-          type="button"
-          onClick={() => next.take('PRODUCT_REVIEW', filters)}
-          disabled={next.pending}
-        >
-          {t('action.takeNext')}
+        <button type="submit" className="secondary">
+          {t('action.search')}
         </button>
       </form>
       {next.empty === 'PRODUCT_REVIEW' && <Notice kind="info">{t('queue.noneFree')}</Notice>}
@@ -146,6 +146,7 @@ export function ProductQueuePage() {
         <Empty>{t('queue.empty')}</Empty>
       ) : (
         <>
+          <div className="scroll">
           <table className="table">
             <thead>
               <tr>
@@ -168,19 +169,29 @@ export function ProductQueuePage() {
                     </Link>
                     <div className="muted">{item.product.producer}</div>
                   </td>
-                  <td>{t(`type.${item.product.type}`)}</td>
-                  <td>{t(`reason.${item.reason}`)}</td>
+                  <td>
+                    <span className="badge">
+                      <span className={`dot kind-${item.product.type}`} />
+                      {t(`type.${item.product.type}`)}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={item.reason === 'NEW' ? 'badge' : 'badge warning'}>
+                      {t(`reason.${item.reason}`)}
+                    </span>
+                  </td>
                   <td>
                     {item.openReports} / {item.openFlags}
                   </td>
                   <td>{t(`origin.${item.origin as (typeof ORIGINS)[number]}`)}</td>
                   <td>{item.hasPendingImage ? t('common.yes') : '-'}</td>
                   <td>{admin && <ClaimBadge item={item} myId={admin.id} />}</td>
-                  <td>{date(item.createdAt)}</td>
+                  <td className="nowrap">{date(item.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           <Pager
             page={page}
             hasNext={query.data.nextCursor !== null}

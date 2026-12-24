@@ -22,7 +22,7 @@ export function ErrorState({
     <div className="state state-error" role="alert">
       <p>{message(error)}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry}>
+        <button type="button" className="secondary" onClick={onRetry}>
           {t('action.retry')}
         </button>
       )}

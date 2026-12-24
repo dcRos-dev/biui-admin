@@ -5,10 +5,12 @@ import { flagApi, queueApi } from '../api/endpoints';
 import type { ClaimFilter, ContentFlag } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
 import { useClaim } from '../claims/useClaim';
+import { ChoiceChips } from '../components/Chips';
 import { ClaimBadge } from '../components/ClaimBadge';
 import { ClaimBar } from '../components/ClaimBar';
 import { DecisionNotice } from '../components/DecisionNotice';
 import { Notice } from '../components/Notice';
+import { PageHead } from '../components/PageHead';
 import { Pager } from '../components/Pager';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { PAGE_SIZE } from '../config';
@@ -44,32 +46,24 @@ export function FlagQueuePage() {
 
   return (
     <>
-      <h1>{t('queue.flags')}</h1>
-      {focus && <ClaimBar state={claim} override={override} onOverride={setOverride} />}
-      <div className="filters">
-        <label>
-          {t('filter.claim')}
-          <select
-            value={claimFilter ?? ''}
-            onChange={(e) => {
-              const copy = new URLSearchParams(params);
-              if (e.target.value) copy.set('claim', e.target.value);
-              else copy.delete('claim');
-              setParams(copy, { replace: true });
-            }}
-          >
-            <option value="">{t('filter.all')}</option>
-            {CLAIMS.map((v) => (
-              <option key={v} value={v}>
-                {t(`claimFilter.${v}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <PageHead title={t('queue.flags')}>
         <button type="button" onClick={() => next.take('CONTENT_FLAG')} disabled={next.pending}>
           {t('action.takeNext')}
         </button>
-      </div>
+      </PageHead>
+      {focus && <ClaimBar state={claim} override={override} onOverride={setOverride} />}
+      <ChoiceChips
+        label={t('filter.claim')}
+        all={t('filter.all')}
+        options={CLAIMS.map((value) => ({ value, label: t(`claimFilter.${value}`) }))}
+        value={claimFilter}
+        onChange={(value) => {
+          const copy = new URLSearchParams(params);
+          if (value) copy.set('claim', value);
+          else copy.delete('claim');
+          setParams(copy, { replace: true });
+        }}
+      />
       {next.empty === 'CONTENT_FLAG' && <Notice kind="info">{t('queue.noneFree')}</Notice>}
       <DecisionNotice state={decision.state} onNext={() => next.take('CONTENT_FLAG')} />
 
@@ -134,15 +128,17 @@ function FlagRow({
 
   return (
     <li className={focused ? 'focused' : undefined}>
-      <div>
-        <strong>{t(`entity.${flag.entityType}` as Key)}</strong> - {flag.field}{' '}
-        <span className="badge">{flag.level}</span>
+      <div className="badges">
+        <strong>
+          {t(`entity.${flag.entityType}` as Key)} · {flag.field}
+        </strong>
+        <span className="badge warning">{flag.level}</span>
         {admin && <ClaimBadge item={flag} myId={admin.id} />}
       </div>
       <p>{flag.reason}</p>
       <div className="muted">{date(flag.createdAt)}</div>
       <div className="actions">
-        <button type="button" disabled={heldByOther || decision.pending} onClick={() => void decide('dismiss')}>
+        <button type="button" className="secondary" disabled={heldByOther || decision.pending} onClick={() => void decide('dismiss')}>
           {t('flag.dismiss')}
         </button>
         <button type="button" disabled={heldByOther || decision.pending} onClick={() => void decide('confirm')}>

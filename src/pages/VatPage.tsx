@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { vatApi, type VatFilter, type VatRow } from '../api/admin';
 import { Notice } from '../components/Notice';
+import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { hasKey, useI18n } from '../i18n';
 
@@ -14,6 +15,8 @@ const FILTERS: VatFilter[] = [
   'MANUALLY_APPROVED',
   'NAME_MISMATCH',
 ];
+
+const TONES: Record<string, string> = { VALID: 'ok', MANUALLY_APPROVED: 'ok', INVALID: 'error' };
 
 export function VatPage() {
   const { t, date, error } = useI18n();
@@ -42,8 +45,7 @@ export function VatPage() {
 
   return (
     <>
-      <h1>{t('vat.title')}</h1>
-      <p className="hint">{t('vat.hint')}</p>
+      <PageHead title={t('vat.title')} hint={t('vat.hint')} />
       <div className="filters">
         <label>
           {t('vat.filter')}
@@ -56,7 +58,7 @@ export function VatPage() {
             ))}
           </select>
         </label>
-        <button type="button" onClick={() => setShowReport((v) => !v)}>
+        <button type="button" className="secondary" onClick={() => setShowReport((v) => !v)}>
           {showReport ? t('vat.hideReport') : t('vat.report')}
         </button>
       </div>
@@ -116,8 +118,10 @@ export function VatPage() {
                     <td>{row.companyName ?? '-'}</td>
                     <td>{row.vatNumber ?? '-'}</td>
                     <td>
-                      {status(row.vatStatus)}
-                      {row.vatNameMismatch && <span className="badge badge-other">{t('vat.mismatch')}</span>}
+                      <span className="badges">
+                        <span className={`badge ${TONES[row.vatStatus] ?? 'warning'}`}>{status(row.vatStatus)}</span>
+                        {row.vatNameMismatch && <span className="badge warning">{t('vat.mismatch')}</span>}
+                      </span>
                     </td>
                     <td>{row.vatRegisteredName ?? '-'}</td>
                     <td>
@@ -130,6 +134,7 @@ export function VatPage() {
                       <div className="actions">
                         <button
                           type="button"
+                          className="secondary"
                           disabled={check.isPending}
                           onClick={() => check.mutate(row.id)}
                         >
@@ -148,7 +153,7 @@ export function VatPage() {
                               >
                                 {t('vat.approveConfirm')}
                               </button>
-                              <button type="button" onClick={() => setConfirming(null)}>
+                              <button type="button" className="secondary" onClick={() => setConfirming(null)}>
                                 {t('action.cancel')}
                               </button>
                             </>

@@ -110,13 +110,26 @@ Production is not published from here.
 - A banner with the environment (`VITE_ENV_LABEL`, "STAGING") is on every page.
 - Texts typed by users (report messages) are shown as text, never as HTML.
 
+## Look
+
+The portal speaks the language of the BIUI app: palette, type, radii and spacing
+of `src/styles.css` come from `src/shared/theme` of the app (`cirzs`). If they
+change there, change them here too.
+
+- Orange: what is selected, and the one decision of a page. Never white text on it.
+- Ink (plum): the ordinary button. `secondary` (outline): everything else.
+- Cards with a border and no shadow; chips, buttons and search are pills.
+- Plus Jakarta Sans is in the bundle (`src/assets/fonts`, OFL): no external host.
+  Nothing is inlined as `data:` (`assetsInlineLimit: 0`), or the CSP blocks fonts.
+- Below 900 px the side menu becomes a strip on top.
+
 ## Layout
 
 ```
 src/api        fetch wrapper, session (token in memory), endpoints, types, errors
 src/auth       AuthProvider: restore, renew, idle and end of session
 src/claims     useClaim: take, renew every 2 minutes, release
-src/components layout, banner, notices, claim bar, states
+src/components layout (side menu), icons, chips, banner, notices, claim bar, states
 src/i18n       it.ts, en.ts (same keys: the compiler and a test check it)
 src/lib        pure logic: conflicts, claim status, idle, shortcuts, formats
 src/pages      login/first access, summary, product queue and sheet, photos, flags

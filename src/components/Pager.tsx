@@ -14,11 +14,11 @@ export function Pager({
   const { t } = useI18n();
   return (
     <nav className="pager" aria-label={t('pager.label')}>
-      <button type="button" onClick={onPrev} disabled={page === 0}>
+      <button type="button" className="secondary" onClick={onPrev} disabled={page === 0}>
         {t('pager.prev')}
       </button>
       <span>{t('pager.page', { page: page + 1 })}</span>
-      <button type="button" onClick={onNext} disabled={!hasNext}>
+      <button type="button" className="secondary" onClick={onNext} disabled={!hasNext}>
         {t('pager.next')}
       </button>
     </nav>

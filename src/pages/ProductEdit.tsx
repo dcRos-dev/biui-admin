@@ -66,9 +66,9 @@ export function ProductEditPage() {
   if (read.isError) return <ErrorState error={read.error} onRetry={() => void read.refetch()} />;
   return (
     <>
-      <p>
-        <Link to={`/products/${productId}`}>{t('edit.back')}</Link>
-      </p>
+      <Link className="back" to={`/products/${productId}`}>
+        {t('edit.back')}
+      </Link>
       <Editor
         key={read.data.product.updatedAt}
         productId={productId}
@@ -199,7 +199,7 @@ function Editor({
       }}
     >
       <h1>
-        {t('edit.title')} <small className="muted">{product.name}</small>
+        {t('edit.title')} <small>{product.name}</small>
       </h1>
       <p className="hint">{t('edit.hint')}</p>
 
@@ -259,6 +259,7 @@ function Editor({
         </button>
         <button
           type="button"
+          className="secondary"
           disabled={!dirty || saving || locked}
           onClick={() => {
             setDraft(base);
@@ -337,6 +338,7 @@ function ConflictPanel({
       {pending.rows.length === 0 ? (
         <p>{t('edit.conflict.noOverlap')}</p>
       ) : (
+        <div className="scroll">
         <table className="table">
           <thead>
             <tr>
@@ -375,13 +377,14 @@ function ConflictPanel({
             ))}
           </tbody>
         </table>
+        </div>
       )}
       <p className="hint">{t('edit.conflict.hint')}</p>
       <div className="actions">
         <button type="button" onClick={() => onSettle(keep)}>
           {t('edit.conflict.apply')}
         </button>
-        <button type="button" onClick={onDiscard}>
+        <button type="button" className="secondary" onClick={onDiscard}>
           {t('edit.conflict.discard')}
         </button>
       </div>
@@ -728,6 +731,7 @@ function WineFields({
           />
           <button
             type="button"
+            className="secondary round"
             onClick={() => set('wine.grapes', grapes.filter((_, i) => i !== index))}
             aria-label={t('edit.remove')}
           >
@@ -736,7 +740,7 @@ function WineFields({
         </div>
       ))}
       <div className="actions">
-        <button type="button" onClick={() => set('wine.grapes', [...grapes, { name: '', percentage: '' }])}>
+        <button type="button" className="secondary" onClick={() => set('wine.grapes', [...grapes, { name: '', percentage: '' }])}>
           {t('edit.grape.add')}
         </button>
         <span className={problems.includes('grapesShare') ? 'muted bad' : 'muted'}>
@@ -786,6 +790,7 @@ function WineFields({
             />
             <button
               type="button"
+              className="secondary round"
               onClick={() => set('wine.vessels', rows.filter((_, i) => i !== index))}
               aria-label={t('edit.remove')}
             >
@@ -797,6 +802,7 @@ function WineFields({
       <div className="actions">
         <button
           type="button"
+          className="secondary"
           disabled={rows.length >= MAX_VESSELS}
           onClick={() =>
             set('wine.vessels', [
