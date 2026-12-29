@@ -1,33 +1,37 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { vatApi, type VatFilter, type VatRow } from '../api/admin';
+import { VENUE_LIST_LIMIT, vatApi, type VatFilter, type VatRow } from '../api/admin';
 import { Notice } from '../components/Notice';
 import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
+import { BusinessTypeCell, VenueKindFilters, type VenueKind } from '../components/VenueKind';
 import { hasKey, useI18n } from '../i18n';
+import { countryName } from '../lib/countries';
 
 const FILTERS: VatFilter[] = [
+  'ALL',
   'PENDING',
   'UNAVAILABLE',
-  'UNSUPPORTED',
   'INVALID',
   'VALID',
   'MANUALLY_APPROVED',
   'NAME_MISMATCH',
+  'NOT_CHECKED',
 ];
 
 const TONES: Record<string, string> = { VALID: 'ok', MANUALLY_APPROVED: 'ok', INVALID: 'error' };
 
 export function VatPage() {
-  const { t, date, error } = useI18n();
+  const { t, date, error, lang } = useI18n();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<VatFilter | ''>('');
+  const [filter, setFilter] = useState<VatFilter>('PENDING');
+  const [kind, setKind] = useState<VenueKind>({});
   const [showReport, setShowReport] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
 
   const list = useQuery({
-    queryKey: ['vat', filter],
-    queryFn: () => vatApi.list(filter || undefined),
+    queryKey: ['vat', filter, kind],
+    queryFn: () => vatApi.list({ status: filter, ...kind }),
   });
   const report = useQuery({
     queryKey: ['vat-report'],
@@ -49,15 +53,15 @@ export function VatPage() {
       <div className="filters">
         <label>
           {t('vat.filter')}
-          <select value={filter} onChange={(e) => setFilter(e.target.value as VatFilter | '')}>
-            <option value="">{t('vat.all')}</option>
+          <select value={filter} onChange={(e) => setFilter(e.target.value as VatFilter)}>
             {FILTERS.map((f) => (
               <option key={f} value={f}>
-                {status(f)}
+                {f === 'ALL' ? t('vat.all') : status(f)}
               </option>
             ))}
           </select>
         </label>
+        <VenueKindFilters value={kind} onChange={setKind} />
         <button type="button" className="secondary" onClick={() => setShowReport((v) => !v)}>
           {showReport ? t('vat.hideReport') : t('vat.report')}
         </button>
@@ -97,16 +101,17 @@ export function VatPage() {
         <Empty>{t('state.empty')}</Empty>
       ) : (
         <>
-          {list.data.length >= 200 && <Notice kind="info">{t('vat.limit')}</Notice>}
+          {list.data.length >= VENUE_LIST_LIMIT && <Notice kind="info">{t('vat.limit')}</Notice>}
           <div className="scroll">
             <table className="table">
               <thead>
                 <tr>
                   <th>{t('vat.venue')}</th>
+                  <th>{t('venue.businessType')}</th>
+                  <th>{t('venue.country')}</th>
                   <th>{t('vat.company')}</th>
                   <th>{t('vat.number')}</th>
                   <th>{t('vat.status')}</th>
-                  <th>{t('vat.registeredName')}</th>
                   <th>{t('vat.checked')}</th>
                   <th />
                 </tr>
@@ -115,7 +120,18 @@ export function VatPage() {
                 {list.data.map((row: VatRow) => (
                   <tr key={row.id}>
                     <td>{row.venueName ?? '-'}</td>
-                    <td>{row.companyName ?? '-'}</td>
+                    <td>
+                      <BusinessTypeCell row={row} />
+                    </td>
+                    <td>{row.countryCode ? countryName(row.countryCode, lang) : '-'}</td>
+                    <td>
+                      {row.companyName ?? '-'}
+                      {row.vatRegisteredName && (
+                        <div className="muted">
+                          {t('vat.registeredName')}: {row.vatRegisteredName}
+                        </div>
+                      )}
+                    </td>
                     <td>{row.vatNumber ?? '-'}</td>
                     <td>
                       <span className="badges">
@@ -123,7 +139,6 @@ export function VatPage() {
                         {row.vatNameMismatch && <span className="badge warning">{t('vat.mismatch')}</span>}
                       </span>
                     </td>
-                    <td>{row.vatRegisteredName ?? '-'}</td>
                     <td>
                       {row.vatCheckedAt ? date(row.vatCheckedAt) : '-'}
                       {row.vatCheckAttempts > 0 && (

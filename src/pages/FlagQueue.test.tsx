@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queueApi } from '../api/endpoints';
 import { ApiError } from '../api/errors';
 import { api } from '../api/http';
-import type { ContentFlag } from '../api/types';
+import type { ContentFlag, FlaggedMedia } from '../api/types';
 import { I18nProvider } from '../i18n';
 import { FlagQueuePage } from './FlagQueue';
 
@@ -173,5 +173,91 @@ describe('the other flags', () => {
     expect(flags.mock.calls[0]![0]).toMatchObject({ entityType: 'LISTING_NOTE' });
     await click('Descrizione di un locale');
     expect(flags.mock.calls.at(-1)![0]).toMatchObject({ entityType: 'VENUE_DESCRIPTION' });
+  });
+});
+
+describe('images of the venues in the queue', () => {
+  const media = (over: Partial<ContentFlag> = {}, value: Partial<FlaggedMedia> = {}) => {
+    const entityType = over.entityType ?? 'EVENT_POSTER';
+    return flag({
+      entityType,
+      productId: null,
+      field: 'image',
+      reason: 'AI_IMAGE_SUSPECT',
+      media: {
+        kind: entityType,
+        url: 'https://img.test/new.jpg',
+        previousUrl: null,
+        venue: { id: 'v1', venueName: 'Osteria del Borgo' },
+        signals: null,
+        ...value,
+      },
+      ...over,
+    });
+  };
+  const blurred = () => host.querySelectorAll('img.blurred').length;
+
+  it('a poster: both images blurred until clicked, venue, signals in percent', async () => {
+    await open([
+      media({}, { previousUrl: 'https://img.test/old.jpg', signals: { hate: 0.02, drugs: 0.714, newSignal: 0.5 } }),
+    ]);
+    expect(host.textContent).toContain('Osteria del Borgo');
+    expect(host.textContent).toContain('L’IA ha trovato qualcosa di sospetto');
+    expect([...host.querySelectorAll('ul.badges li')].map((e) => e.textContent)).toEqual([
+      'Droghe 71%',
+      'newSignal 50%',
+      'Odio 2%',
+    ]);
+    expect(blurred()).toBe(2);
+    await act(async () => host.querySelector<HTMLElement>('.reveal')!.click());
+    expect(blurred()).toBe(1);
+  });
+
+  it('a poster without a previous image and without an answer of the AI', async () => {
+    await open([media({ reason: 'AI_UNAVAILABLE' })]);
+    expect(host.textContent).toContain('Nessuna immagine precedente.');
+    expect(host.textContent).toContain('Nessun segnale dall’IA.');
+  });
+
+  it('Approve is dismiss and Reject is confirm on a poster', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({});
+    await open([media()]);
+    await click('Approva');
+    expect(post).toHaveBeenLastCalledWith('/admin/content-flags/f1/dismiss');
+    await click('Rifiuta');
+    expect(post).toHaveBeenLastCalledWith('/admin/content-flags/f1/confirm');
+  });
+
+  it.each(['VENUE_LOGO', 'VENUE_COVER'])('%s: Keep is dismiss, Remove asks first', async (entityType) => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({});
+    await open([media({ entityType, reason: 'USER_REPORT' })]);
+    expect(host.textContent).not.toContain('Immagine precedente');
+    await click('Rimuovi');
+    expect(post).not.toHaveBeenCalled();
+    await click('Annulla');
+    expect(buttons()).not.toContain('Sì, rimuovi');
+    await click('Rimuovi');
+    await click('Sì, rimuovi');
+    expect(post).toHaveBeenCalledExactlyOnceWith('/admin/content-flags/f1/confirm');
+    await click('Tieni');
+    expect(post).toHaveBeenLastCalledWith('/admin/content-flags/f1/dismiss');
+  });
+
+  it.each([
+    ['EVENT_POSTER', 'Approva', 'Questa locandina non è più in attesa'],
+    ['VENUE_LOGO', 'Tieni', 'Il locale ha cambiato o tolto questa immagine'],
+  ])('%s changed meanwhile: says so', async (entityType, button, text) => {
+    vi.spyOn(api, 'post').mockRejectedValue(handled('SUPERSEDED'));
+    await open([media({ entityType })]);
+    await click(button);
+    expect(host.textContent).toContain(text);
+  });
+
+  it('an image already gone cannot be decided, an unknown kind is shown as its code', async () => {
+    await open([media({ media: null }), media({ id: 'f2', entityType: 'VENUE_MENU' })]);
+    const [gone, unknown] = [...host.querySelectorAll<HTMLElement>('.list > li')] as [HTMLElement, HTMLElement];
+    expect(gone.textContent).toContain('L’immagine non c’è più');
+    expect([...gone.querySelectorAll('button')].every((b) => b.disabled)).toBe(true);
+    expect(unknown.textContent).toContain('VENUE_MENU');
   });
 });

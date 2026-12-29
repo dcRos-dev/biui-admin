@@ -1,18 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { eventApi, itemsOf, vatApi, type VenueEvent, type VenueHit } from '../api/admin';
+import { eventApi, itemsOf, VENUE_LIST_LIMIT, vatApi, type VenueEvent, type VenueHit } from '../api/admin';
 import { Notice } from '../components/Notice';
 import { PageHead } from '../components/PageHead';
 import { Empty, ErrorState, Loading } from '../components/States';
-import { useI18n } from '../i18n';
+import { VenueKindFilters, type VenueKind } from '../components/VenueKind';
+import { codeLabel, useI18n } from '../i18n';
+import { countryName } from '../lib/countries';
 
 const MIN_REASON = 3;
 
 export function EventsPage() {
-  const { t, error } = useI18n();
+  const { t, error, lang } = useI18n();
   const queryClient = useQueryClient();
   const [term, setTerm] = useState('');
   const [search, setSearch] = useState('');
+  const [kind, setKind] = useState<VenueKind>({});
   const [venue, setVenue] = useState<VenueHit | null>(null);
   const [target, setTarget] = useState<VenueEvent | null>(null);
   const [reason, setReason] = useState('');
@@ -20,22 +23,27 @@ export function EventsPage() {
   // There is no venue search for the ADMIN: the list of the VAT checks has every
   // venue with its name (up to 200), and the page filters it.
   const all = useQuery({
-    queryKey: ['event-venues'],
-    queryFn: () => vatApi.list(),
+    queryKey: ['event-venues', kind],
+    queryFn: () => vatApi.list({ status: 'ALL', ...kind }),
     staleTime: 5 * 60 * 1000,
   });
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const venues = {
+  const venues: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown; data: VenueHit[] } = {
     isPending: all.isPending,
     isError: all.isError,
     error: all.error,
     refetch: all.refetch,
     data: UUID.test(search)
-      ? [{ id: search, venueName: search } as VenueHit]
+      ? [{ id: search, venueName: search }]
       : (all.data ?? [])
           .filter((row) => (row.venueName ?? '').toLowerCase().includes(search.toLowerCase()))
           .slice(0, 30)
-          .map((row) => ({ id: row.id, venueName: row.venueName }) as VenueHit),
+          .map((row) => ({
+            id: row.id,
+            venueName: row.venueName,
+            businessType: row.businessType,
+            countryCode: row.countryCode,
+          })),
   };
   const events = useQuery({
     queryKey: ['venue-events', venue?.id],
@@ -66,11 +74,15 @@ export function EventsPage() {
           {t('events.venue')}
           <input value={term} minLength={2} onChange={(e) => setTerm(e.target.value)} />
         </label>
+        <VenueKindFilters value={kind} onChange={setKind} />
         <button type="submit" disabled={term.trim().length < 2}>
           {t('action.search')}
         </button>
       </form>
 
+      {search.length >= 2 && (all.data?.length ?? 0) >= VENUE_LIST_LIMIT && (
+        <Notice kind="info">{t('events.limit')}</Notice>
+      )}
       {search.length >= 2 &&
         (venues.isPending ? (
           <Loading />
@@ -84,7 +96,8 @@ export function EventsPage() {
               <li key={hit.id}>
                 <button type="button" className="chip" onClick={() => setVenue(hit)} aria-pressed={venue?.id === hit.id}>
                   {hit.venueName ?? hit.id}
-                  {hit.city ? ` · ${hit.city}` : ''}
+                  {hit.businessType ? ` · ${codeLabel(t, 'businessType', hit.businessType)}` : ''}
+                  {hit.countryCode ? ` · ${countryName(hit.countryCode, lang)}` : ''}
                 </button>
               </li>
             ))}

@@ -13,14 +13,24 @@ import { Notice, type Subject } from '../components/Notice';
 import { PageHead } from '../components/PageHead';
 import { Pager } from '../components/Pager';
 import { Empty, ErrorState, Loading } from '../components/States';
+import { isPoster, isVenueMedia, VenueMediaBody } from '../components/VenueMedia';
 import { isVenueText, VenueTextBody } from '../components/VenueText';
 import { PAGE_SIZE } from '../config';
-import { codeLabel, useI18n } from '../i18n';
+import { codeLabel, useI18n, type Key } from '../i18n';
 import { useDecision } from '../lib/useDecision';
 import { useTakeNext } from '../lib/useTakeNext';
 
 const CLAIMS: ClaimFilter[] = ['MINE', 'FREE', 'OTHERS'];
-const ENTITIES = ['PRODUCT', 'PRODUCT_REPORT', 'EVENT', 'LISTING_NOTE', 'VENUE_DESCRIPTION'] as const;
+const ENTITIES = [
+  'PRODUCT',
+  'PRODUCT_REPORT',
+  'EVENT',
+  'LISTING_NOTE',
+  'VENUE_DESCRIPTION',
+  'EVENT_POSTER',
+  'VENUE_LOGO',
+  'VENUE_COVER',
+] as const;
 
 export function FlagQueuePage() {
   const { t } = useI18n();
@@ -89,6 +99,12 @@ export function FlagQueuePage() {
       ) : (
         <>
           {query.data.items.some(isVenueText) && <p className="hint">{t('flag.text.hint')}</p>}
+          {query.data.items.some((flag) => isVenueMedia(flag) && isPoster(flag)) && (
+            <p className="hint">{t('flag.poster.hint')}</p>
+          )}
+          {query.data.items.some((flag) => isVenueMedia(flag) && !isPoster(flag)) && (
+            <p className="hint">{t('flag.venuePhoto.hint')}</p>
+          )}
           <ul className="list">
             {query.data.items.map((flag) => (
               <FlagRow
@@ -113,6 +129,13 @@ export function FlagQueuePage() {
   );
 }
 
+const WORDS: Record<Subject, { dismiss: Key; confirm: Key }> = {
+  photo: { dismiss: 'flag.dismiss', confirm: 'flag.confirm' },
+  venueText: { dismiss: 'flag.text.approve', confirm: 'flag.text.reject' },
+  poster: { dismiss: 'flag.text.approve', confirm: 'flag.text.reject' },
+  venuePhoto: { dismiss: 'flag.venuePhoto.keep', confirm: 'flag.venuePhoto.remove' },
+};
+
 function FlagRow({
   flag,
   focused,
@@ -133,12 +156,22 @@ function FlagRow({
     flag.claimedBy !== null && admin !== null && flag.claimedBy.id !== admin.id && !forced;
 
   const ofVenue = isVenueText(flag);
-  // A text that is not there cannot be judged: nobody approves it unseen.
-  const disabled = heldByOther || decision.pending || (ofVenue && !flag.venueText);
+  const ofMedia = isVenueMedia(flag);
+  const poster = ofMedia && isPoster(flag);
+  // What is not there cannot be judged: nobody approves it unseen.
+  const gone = (ofVenue && !flag.venueText) || (ofMedia && !flag.media);
+  const disabled = heldByOther || decision.pending || gone;
+  // Removing a logo or a cover takes a second click.
+  const [asking, setAsking] = useState(false);
+  const subject: Subject = ofVenue ? 'venueText' : poster ? 'poster' : ofMedia ? 'venuePhoto' : 'photo';
+  const words = WORDS[subject];
+  // Published by a venue: the two decisions weigh the same, nothing is suggested.
+  const even = ofVenue || ofMedia;
   const productId = ofVenue ? flag.venueText?.product?.id : flag.productId;
 
   const decide = async (kind: 'dismiss' | 'confirm') => {
-    onDecide(ofVenue ? 'venueText' : 'photo');
+    setAsking(false);
+    onDecide(subject);
     await decision.run(() => (kind === 'dismiss' ? flagApi.dismiss(flag.id) : flagApi.confirm(flag.id)));
     // Also after a refusal: closed meanwhile, the flag is no longer in the queue.
     void queryClient.invalidateQueries({ queryKey: ['flag-queue'] });
@@ -151,16 +184,22 @@ function FlagRow({
       <div className="badges">
         <strong>
           {codeLabel(t, 'entity', flag.entityType)}
-          {!ofVenue && ` · ${flag.field}`}
+          {!even && ` · ${flag.field}`}
         </strong>
-        {ofVenue ? (
+        {even ? (
           <span className="badge warning">{codeLabel(t, 'flagReason', flag.reason)}</span>
         ) : (
           <span className="badge warning">{flag.level}</span>
         )}
         {admin && <ClaimBadge item={flag} myId={admin.id} />}
       </div>
-      {!ofVenue ? (
+      {ofMedia ? (
+        flag.media ? (
+          <VenueMediaBody value={flag.media} poster={poster} />
+        ) : (
+          <p>{t('flag.media.gone')}</p>
+        )
+      ) : !ofVenue ? (
         <p>{codeLabel(t, 'flagReason', flag.reason)}</p>
       ) : flag.venueText ? (
         <VenueTextBody value={flag.venueText} />
@@ -170,19 +209,31 @@ function FlagRow({
       <div className="muted">{date(flag.createdAt)}</div>
       <div className="actions">
         <button type="button" className="secondary" disabled={disabled} onClick={() => void decide('dismiss')}>
-          {t(ofVenue ? 'flag.text.approve' : 'flag.dismiss')}
+          {t(words.dismiss)}
         </button>
-        {/* On a text of a venue the two weigh the same: nothing is suggested. */}
         <button
           type="button"
-          className={ofVenue ? 'secondary' : undefined}
+          className={even ? 'secondary' : undefined}
           disabled={disabled}
-          onClick={() => void decide('confirm')}
+          onClick={() => (ofMedia && !poster ? setAsking(true) : void decide('confirm'))}
         >
-          {t(ofVenue ? 'flag.text.reject' : 'flag.confirm')}
+          {t(words.confirm)}
         </button>
         {productId && <Link to={`/products/${productId}`}>{t('flag.openProduct')}</Link>}
       </div>
+      {asking && !gone && (
+        <div role="group" aria-label={t('flag.venuePhoto.remove')}>
+          <p>{t('flag.venuePhoto.ask', { venue: flag.media?.venue.venueName ?? '' })}</p>
+          <div className="actions">
+            <button type="button" disabled={disabled} onClick={() => void decide('confirm')}>
+              {t('flag.venuePhoto.removeConfirm')}
+            </button>
+            <button type="button" className="secondary" onClick={() => setAsking(false)}>
+              {t('action.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }

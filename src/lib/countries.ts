@@ -8,6 +8,12 @@ export const COUNTRIES: readonly string[] = [
   'SE', 'SI', 'SK', 'TR', 'UA', 'US', 'UY', 'ZA', 'GB-SCT', 'GB-ENG', 'GB-WLS', 'GB-NIR',
 ];
 
+/** Where a venue may be registered: the 27 of the EU (default of the backend). */
+export const VENUE_COUNTRIES: readonly string[] = [
+  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT',
+  'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
+];
+
 const BRITISH: Record<string, { it: string; en: string }> = {
   'GB-SCT': { it: 'Scozia', en: 'Scotland' },
   'GB-ENG': { it: 'Inghilterra', en: 'England' },

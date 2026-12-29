@@ -147,6 +147,17 @@ export interface FlaggedVenueText {
   ai: { offensive: boolean; relevant: boolean; category: string; confidence: number } | null;
 }
 
+/** An image of a venue to judge: a poster, or a logo or cover reported by a customer. */
+export interface FlaggedMedia {
+  kind: string;
+  url: string;
+  /** Only for a poster: what the customers see meanwhile. */
+  previousUrl: string | null;
+  venue: { id: string; venueName: string };
+  /** 0-1 for each signal; null: the AI did not answer, or the image was reported. */
+  signals: Record<string, number> | null;
+}
+
 export interface ContentFlag extends ClaimFields {
   id: string;
   entityType: string;
@@ -160,6 +171,8 @@ export interface ContentFlag extends ClaimFields {
   closedAt: string | null;
   /** Notes and descriptions of the venues, while the flag is open. */
   venueText?: FlaggedVenueText | null;
+  /** Posters, logos and covers, while the flag is open. */
+  media?: FlaggedMedia | null;
 }
 
 export type VariantUrls = Record<string, string | null>;

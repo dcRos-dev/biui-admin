@@ -119,6 +119,24 @@ the same routes. There the decision changes what the customers see:
 the AI is only a help: both buttons weigh the same. Codes the portal does not
 know (reason, type, category, outcome) are shown as they are.
 
+## Images of the venues
+
+Backend side: `docs/media-moderation.md`. Same queue, entries with `media`.
+The images stay blurred until clicked and no decision is suggested.
+
+- `EVENT_POSTER`, from the automatic check: new image, previous one, signals in
+  percent. **Approve = `dismiss`**, **Reject = `confirm`**.
+- `VENUE_LOGO`, `VENUE_COVER`, reported by customers: **Keep = `dismiss`**,
+  **Remove = `confirm`**, after a confirmation.
+
+## Business type and country of the venues
+
+Backend side: `docs/venue-types-and-countries.md`. `GET /admin/venues/vat` is
+the only list of venues (at most 200): the VAT page and the search of the events
+page both filter it by type and country. The page of the VAT numbers opens on
+the pending ones; "All" sends `status=ALL`. The type changes from the VAT page
+(`PATCH /admin/venues/:id/business-type`), the country does not change.
+
 ## Catalog
 
 `/catalog` lists every product, verified or not, from `GET /product` (the route
