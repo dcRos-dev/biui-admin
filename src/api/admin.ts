@@ -167,17 +167,21 @@ export const uploadApi = {
 // ---- VAT numbers ---------------------------------------------------------------
 
 export type VatFilter =
+  | 'ALL'
+  | 'NOT_CHECKED'
   | 'PENDING'
   | 'VALID'
   | 'INVALID'
   | 'UNAVAILABLE'
-  | 'UNSUPPORTED'
   | 'MANUALLY_APPROVED'
   | 'NAME_MISMATCH';
 
 export interface VatRow {
   id: string;
   venueName: string | null;
+  /** One of BUSINESS_TYPES; a code this version does not know is shown as it is. */
+  businessType?: string;
+  countryCode?: string;
   companyName: string | null;
   vatNumber: string | null;
   vatStatus: string;
@@ -194,11 +198,33 @@ export interface VatReport {
   rows: Array<Record<string, unknown>>;
 }
 
+export interface VenueListQuery {
+  status: VatFilter;
+  businessType?: string;
+  countryCode?: string;
+}
+
+/** The backend never answers with more venues than this. */
+export const VENUE_LIST_LIMIT = 200;
+
 export const vatApi = {
-  list: (status?: VatFilter) => api.get<VatRow[]>('/admin/venues/vat', { status }),
+  /** Without a status the backend answers with the PENDING ones only. */
+  list: (query: VenueListQuery) => api.get<VatRow[]>('/admin/venues/vat', { ...query }),
   report: () => api.get<VatReport>('/admin/venues/vat/report'),
   approve: (id: string) => api.post<VatRow>(`/admin/venues/${id}/vat/approve`),
   check: (id: string) => api.post<VatRow>(`/admin/venues/${id}/vat/check`),
+};
+
+// ---- Venues ----------------------------------------------------------------------
+
+export const BUSINESS_TYPES = ['VENUE', 'PRODUCER', 'DISTRIBUTOR'] as const;
+
+export const venueApi = {
+  setBusinessType: (id: string, businessType: string) =>
+    api.patch<Pick<VatRow, 'id' | 'venueName' | 'businessType' | 'countryCode'>>(
+      `/admin/venues/${id}/business-type`,
+      { businessType },
+    ),
 };
 
 // ---- Statistics ------------------------------------------------------------------
@@ -248,8 +274,8 @@ export const statsApi = {
 export interface VenueHit {
   id: string;
   venueName: string | null;
-  city?: string | null;
-  [field: string]: unknown;
+  businessType?: string;
+  countryCode?: string;
 }
 
 export interface VenueEvent {

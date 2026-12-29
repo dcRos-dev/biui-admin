@@ -13,10 +13,24 @@ const OUTCOMES: Record<string, Key> = {
   CONFIRMED: 'outcome.CONFIRMED',
 };
 
-/** On a text of a venue, dismiss approves it and confirm refuses it. */
-const TEXT_OUTCOMES: Record<string, Key> = {
-  DISMISSED: 'outcome.textApproved',
-  CONFIRMED: 'outcome.textRejected',
+/** What was being decided: the same outcome reads differently. */
+export type Subject = 'photo' | 'venueText' | 'poster' | 'venuePhoto';
+
+/** On what a venue publishes, dismiss lets it through and confirm stops it. */
+const SUBJECTS: Record<Subject, { superseded: Key; outcomes: Record<string, Key> }> = {
+  photo: { superseded: 'conflict.superseded', outcomes: {} },
+  venueText: {
+    superseded: 'conflict.textChanged',
+    outcomes: { DISMISSED: 'outcome.textApproved', CONFIRMED: 'outcome.textRejected' },
+  },
+  poster: {
+    superseded: 'conflict.posterChanged',
+    outcomes: { DISMISSED: 'outcome.posterApproved', CONFIRMED: 'outcome.posterRejected' },
+  },
+  venuePhoto: {
+    superseded: 'conflict.venuePhotoChanged',
+    outcomes: { DISMISSED: 'outcome.venuePhotoKept', CONFIRMED: 'outcome.venuePhotoRemoved' },
+  },
 };
 
 /** What happened to a decision: the conflict, or a plain message. */
@@ -35,9 +49,6 @@ export function Notice({
 }
 
 /** "Already decided by X: approved, 14:32" - and the way to the next one. */
-/** What was being decided: the same outcome reads differently. */
-export type Subject = 'photo' | 'venueText';
-
 export function HandledNotice({
   conflict,
   subject = 'photo',
@@ -52,14 +63,14 @@ export function HandledNotice({
   const { t, date } = useI18n();
   const { handled } = conflict;
   const ofText = subject === 'venueText';
-  const outcomeKey = (ofText && TEXT_OUTCOMES[handled.outcome]) || OUTCOMES[handled.outcome];
-  // Nobody decided: another photo was approved, or the venue changed its text.
+  const outcomeKey = SUBJECTS[subject].outcomes[handled.outcome] ?? OUTCOMES[handled.outcome];
+  // Nobody decided: another photo was approved, or the venue changed what was flagged.
   const superseded = handled.outcome === 'SUPERSEDED';
   return (
     <Notice kind="warning">
       <p>
         {superseded
-          ? t(ofText ? 'conflict.textChanged' : 'conflict.superseded', { when: date(handled.at) })
+          ? t(SUBJECTS[subject].superseded, { when: date(handled.at) })
           : ofText && handled.outcome === 'DISMISSED' && !handled.by
             ? t('conflict.textByAi', { when: date(handled.at) })
           : t('conflict.handled', {

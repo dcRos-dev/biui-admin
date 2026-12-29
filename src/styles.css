@@ -260,6 +260,16 @@ label:has(> input[type='checkbox']), label:has(> input[type='radio']) {
 .tile-name { font-weight: 700; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
 .tile-text > :last-child { margin-top: auto; }
 
+/* Images of the venues in the queue: blurred until clicked. */
+.compare.media { grid-template-columns: repeat(2, minmax(0, 340px)); margin: 12px 0; }
+.compare.media .frame { height: 280px; }
+.reveal { width: 100%; padding: 0; position: relative; overflow: hidden; color: var(--ink); }
+.reveal:hover:enabled { background: var(--surface); border-color: var(--border-strong); }
+.reveal .blurred { filter: blur(24px); }
+.reveal .badge { position: absolute; }
+.stack { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
+.stack p { margin: 0; }
+.table td button.link { padding: 0; min-height: 32px; }
 .thumb { width: 56px; height: 56px; object-fit: contain; background: var(--sunken); border-radius: var(--r-inner); }
 .photos { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .photos figure { margin: 0; }
@@ -339,7 +349,7 @@ h1 + .badges { margin-top: 8px; }
   .who { margin: 0; order: -1; border: 0; padding: 0; }
   .brand { order: -2; }
   .content { padding: 20px 16px 40px; }
-  .compare { grid-template-columns: 1fr; }
+  .compare, .compare.media { grid-template-columns: 1fr; }
   .decision { padding: 12px 14px; gap: 8px; border-radius: var(--r-card); }
   .decision .effect { flex-basis: 100%; }
   .decision kbd { display: none; }
